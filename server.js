@@ -3196,11 +3196,10 @@ app.use(loadSession);
 app.use(enforceActiveSession);
 app.use(refreshSessionCookie);
 app.use(requireCsrf);
-/* Povinné dvoufázové ověření pro správce: admin bez zapnutého 2FA smí jen nastavit 2FA, přihlásit
-   a odhlásit se (/api/auth/*). Ostatní API (bootstrap s osobními údaji, doklady…) dostane 403
-   s reason 'admin_mfa_setup' a frontend ukáže povinného průvodce nastavením.
-   Nouzová pojistka: ADMIN_MFA_ENFORCE=0 v proměnných prostředí vymáhání vypne. */
-const ADMIN_MFA_ENFORCE = process.env.ADMIN_MFA_ENFORCE !== '0';
+/* Dvoufázové ověření je pro správce dobrovolné: kdo si ho v Nastavení zapne, musí při přihlášení
+   zadat kód; kdo ne, přihlásí se jen heslem. Volitelné vymáhání (ADMIN_MFA_ENFORCE=1): admin bez 2FA
+   by smí jen /api/auth/*, ostatní API dostane 403 s reason 'admin_mfa_setup' a frontend ukáže průvodce. */
+const ADMIN_MFA_ENFORCE = process.env.ADMIN_MFA_ENFORCE === '1';
 const ADMIN_MFA_ALLOW = /^\/api\/(?:auth\/|health$|version$|presence\/ping$)/;
 const adminMfaCache = new Map(); // uid -> { ok, exp }
 async function adminHasMfa(uid) {
