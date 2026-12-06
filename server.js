@@ -3413,6 +3413,22 @@ app.post('/api/presence/chat', requireAuth, h(async (req, res) => {
 // zbytek appky (deferred-views.html, app.js) čeká na další fázi lokalizace (viz plán SK verze);
 // jde o doslovná nahrazení celých frází v rámci index.html, ne o obecnou i18n vrstvu
 const HOME_SK_TRANSLATIONS = [
+  // úvod: ukázka aplikace v telefonu
+  ['<span class="zv-eyebrow">Aplikace ZENVORIA</span>', '<span class="zv-eyebrow">Aplikácia ZENVORIA</span>'],
+  ['<h2 id="zvAppTitle" class="zv-sec-title">Takhle vypadá péče v mobilu</h2>', '<h2 id="zvAppTitle" class="zv-sec-title">Takto vyzerá starostlivosť v mobile</h2>'],
+  ['<b class="zv-st0">Najdete pečovatelku</b>', '<b class="zv-st0">Nájdete opatrovateľku</b>'],
+  ['<small class="zv-sd0">Ověřené pečovatelky ve vašem okolí, s cenou a hodnocením.</small>', '<small class="zv-sd0">Overené opatrovateľky vo vašom okolí, s cenou a hodnotením.</small>'],
+  ['<b class="zv-st1">Prohlédnete si profil</b>', '<b class="zv-st1">Prezriete si profil</b>'],
+  ['<small class="zv-sd1">Recenze rodin, ověřené doklady a nabízené služby.</small>', '<small class="zv-sd1">Recenzie rodín, overené doklady a ponúkané služby.</small>'],
+  ['<b class="zv-st2">Objednáte termín</b>', '<b class="zv-st2">Objednáte termín</b>'],
+  ['<small class="zv-sd2">Vyberete službu, den a čas. Hotovo za pár vteřin.</small>', '<small class="zv-sd2">Vyberiete službu, deň a čas. Hotovo za pár sekúnd.</small>'],
+  ['<b class="zv-st3">Pečovatelka potvrdí</b>', '<b class="zv-st3">Opatrovateľka potvrdí</b>'],
+  ['<small class="zv-sd3">Poptávka jí přijde hned do telefonu.</small>', '<small class="zv-sd3">Dopyt jej príde hneď do telefónu.</small>'],
+  ['<b class="zv-st4">Uvidíte, jak se máma měla</b>', '<b class="zv-st4">Uvidíte, ako sa mala mama</b>'],
+  ['<small class="zv-sd4">Po každé návštěvě zápis v deníku péče.</small>', '<small class="zv-sd4">Po každej návšteve zápis v denníku starostlivosti.</small>'],
+  ['<p class="zv-appshow-note">Ukázka aplikace s ilustračními daty.</p>', '<p class="zv-appshow-note">Ukážka aplikácie s ilustračnými údajmi.</p>'],
+  ['<span class="zv-tag-fam">Pohled rodiny</span>', '<span class="zv-tag-fam">Pohľad rodiny</span>'],
+  ['<span class="zv-tag-cg">Pohled pečovatelky</span>', '<span class="zv-tag-cg">Pohľad opatrovateľky</span>'],
   // hero: plovoucí kartičky a běžící pás výhod
   ['<h2 class="zv-cta-h">Najděte ověřenou pečovatelku ještě dnes</h2>', '<h2 class="zv-cta-h">Nájdite overenú opatrovateľku ešte dnes</h2>'],
   ['<p class="zv-cta-p">Projděte profily, recenze a volné termíny pečovatelek ve svém okolí.</p>', '<p class="zv-cta-p">Prezrite si profily, recenzie a voľné termíny opatrovateliek vo svojom okolí.</p>'],

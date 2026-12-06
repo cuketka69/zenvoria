@@ -9643,3 +9643,27 @@ initApp().catch(e=>console.error('initApp',e)).finally(hideAppLoader);
   window.addEventListener('resize',()=>{if(!raf)raf=requestAnimationFrame(upd);},{passive:true});
   upd();
 })();
+
+/* úvod: ukázka aplikace — kroky se samy střídají, kliknutím se přepne */
+const ZV_STEP_MS=4200;
+let zvAppIdx=0,zvAppTimer=null,zvAppVisible=false;
+function zvAppShowGo(i,auto){
+  const list=document.querySelectorAll('#zvSteps li');if(!list.length)return;
+  const imgs=document.querySelectorAll('.zv-phone-scr img');
+  const n=list.length;i=((i%n)+n)%n;
+  imgs.forEach((im,k)=>{im.classList.toggle('was',k===zvAppIdx&&k!==i);im.classList.toggle('on',k===i);});
+  list.forEach((li,k)=>{li.classList.toggle('on',k===i);li.classList.remove('run');});
+  const tag=document.getElementById('zvPhoneTag');if(tag)tag.classList.toggle('cg',list[i].dataset.role==='cg');
+  zvAppIdx=i;
+  clearTimeout(zvAppTimer);
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduce&&zvAppVisible){void list[i].offsetWidth;list[i].classList.add('run');zvAppTimer=setTimeout(()=>zvAppShowGo(zvAppIdx+1,true),ZV_STEP_MS);}
+  if(!auto)imgs.forEach(im=>{if(im.loading==='lazy')im.loading='eager';});
+}
+(function(){
+  const sec=document.getElementById('zvAppShow');if(!sec)return;
+  document.documentElement.style.setProperty('--zv-step',ZV_STEP_MS/1000+'s');
+  if(!('IntersectionObserver'in window)){zvAppVisible=true;zvAppShowGo(0,true);return;}
+  new IntersectionObserver(es=>{const v=es[0].isIntersecting;if(v===zvAppVisible)return;zvAppVisible=v;
+    if(v){document.querySelectorAll('.zv-phone-scr img').forEach(im=>{im.loading='eager';});zvAppShowGo(zvAppIdx,true);}else clearTimeout(zvAppTimer);},{threshold:.35}).observe(sec);
+})();

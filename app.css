@@ -2937,3 +2937,46 @@ html.zv-motion .zv-rv.zv-in{opacity:1;transform:none;filter:none}
 .zv-cta-btns{position:relative;display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:34px}
 .zv-cta-btns .btn{border-radius:999px;padding:15px 28px;font-size:16px}
 @media (prefers-reduced-motion:reduce){.zv-cta-glow{animation:none}}
+
+/* ---------- úvod: ukázka aplikace v telefonu ---------- */
+.zv-appshow{position:relative;overflow:hidden;padding:clamp(64px,8vw,120px) 0;background:radial-gradient(60% 70% at 78% 50%,rgba(42,93,74,.55),transparent 70%),var(--cream-2)}
+.zv-appshow-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(36px,6vw,96px);align-items:center}
+.zv-eyebrow{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#DCC086;margin-bottom:14px}
+.zv-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.zv-steps li{position:relative;border-radius:18px;overflow:hidden;transition:background .35s ease}
+.zv-steps button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:16px;align-items:flex-start;width:100%;padding:16px 18px;border-radius:18px}
+.zv-steps button:focus-visible{outline:2px solid #DCC086;outline-offset:2px}
+.zv-steps .n{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Marcellus',Georgia,serif;font-size:18px;
+  color:#DCC086;border:1.5px solid rgba(220,192,134,.45);transition:background .35s ease,color .35s ease,border-color .35s ease}
+.zv-steps .t{display:flex;flex-direction:column;gap:3px;padding-top:2px}
+.zv-steps b{font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:21px;color:#C8D2CA;transition:color .35s ease}
+.zv-steps small{font-size:14.5px;line-height:1.5;color:#93A398;max-height:0;opacity:0;overflow:hidden;transition:max-height .45s ease,opacity .45s ease}
+.zv-steps li.on{background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(220,192,134,.28)}
+.zv-steps li.on .n{background:linear-gradient(150deg,#E2C88E,#B8924E);color:#0D2A20;border-color:transparent}
+.zv-steps li.on b{color:#F8F4EA}
+.zv-steps li.on small{max-height:60px;opacity:1}
+.zv-steps .bar{position:absolute;left:18px;right:18px;bottom:0;height:2px;border-radius:2px;background:linear-gradient(90deg,#DCC086,#F3E3B8);transform:scaleX(0);transform-origin:0 50%}
+.zv-steps li.on.run .bar{animation:zvStepBar var(--zv-step,4.2s) linear forwards}
+@keyframes zvStepBar{to{transform:scaleX(1)}}
+@media (hover:hover){.zv-steps li:not(.on):hover{background:rgba(255,255,255,.025)}.zv-steps li:not(.on):hover b{color:#F3E3B8}}
+.zv-appshow-note{font-size:13px;color:#7F9086;margin:18px 0 0 18px}
+.zv-phone-wrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px}
+.zv-phone-wrap::before{content:"";position:absolute;width:120%;aspect-ratio:1;left:-10%;top:8%;border-radius:50%;background:radial-gradient(circle,rgba(220,192,134,.22),transparent 62%);filter:blur(10px);pointer-events:none}
+.zv-phone-tag{position:relative;display:inline-flex;align-items:center;gap:9px;padding:8px 16px;border-radius:999px;background:rgba(12,40,29,.7);border:1px solid rgba(220,192,134,.35);font-size:13.5px;font-weight:700;color:#E9E2D0}
+.zv-phone-tag i{width:8px;height:8px;border-radius:50%;background:#5FD699;box-shadow:0 0 10px rgba(95,214,153,.8)}
+.zv-phone-tag .zv-tag-cg{display:none}
+.zv-phone-tag.cg i{background:#DCC086;box-shadow:0 0 10px rgba(220,192,134,.8)}
+.zv-phone-tag.cg .zv-tag-cg{display:inline}.zv-phone-tag.cg .zv-tag-fam{display:none}
+.zv-phone{position:relative;width:min(320px,78vw);padding:11px;border-radius:52px;background:linear-gradient(145deg,#2a2f2c,#0c0f0d 40%,#1d221f);
+  box-shadow:0 50px 100px -40px rgba(0,0,0,.85),0 0 0 1px #3a403c inset,0 0 0 4px #070908 inset;animation:zvPhoneBob 7s ease-in-out infinite}
+@keyframes zvPhoneBob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-12px) rotate(.6deg)}}
+.zv-phone-scr{position:relative;aspect-ratio:390/844;border-radius:42px;overflow:hidden;background:#0D2A20}
+.zv-phone-bar{position:absolute;left:0;top:0;right:0;height:5.57%;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 34px;font-size:12.5px;font-weight:700;color:#fff;background:#0D2A20}
+.zv-phone-ic{display:flex;gap:5px;align-items:center}
+.zv-phone-island{position:absolute;left:50%;top:20px;width:92px;height:27px;margin-left:-46px;border-radius:20px;background:#000;z-index:4}
+.zv-phone-scr img{position:absolute;left:0;top:5.57%;width:100%;height:94.43%;object-fit:cover;object-position:top;opacity:0;transform:translateX(14%) scale(.98);
+  transition:opacity .55s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.zv-phone-scr img.on{opacity:1;transform:none;z-index:2}
+.zv-phone-scr img.was{opacity:0;transform:translateX(-10%) scale(.98)}
+@media (max-width:860px){.zv-appshow-grid{grid-template-columns:minmax(0,1fr)}.zv-phone-wrap{order:-1}}
+@media (prefers-reduced-motion:reduce){.zv-phone{animation:none}.zv-steps li.on.run .bar{animation:none;transform:scaleX(1)}.zv-phone-scr img{transition:none}}
