@@ -656,7 +656,7 @@ function toggleMenu(open){
 
 /* ---------- KEYBOARD ACTIVATION (role=button) ---------- */
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){toggleMenu(false);closeRating();closeConfirm();closePay();closeVerifyValidModal();closeAdminArticlePreview();closeAdminArticleMediaLibrary();closeAdminArticleImageDetails(true);closeAccountMenu();closeAllDD();return;}
+  if(e.key==='Escape'){toggleMenu(false);closeRating();closeConfirm();closeVerifyFix();closePay();closeVerifyValidModal();closeAdminArticlePreview();closeAdminArticleMediaLibrary();closeAdminArticleImageDetails(true);closeAccountMenu();closeAllDD();return;}
   if((e.key==='Enter'||e.key===' ')){
     const el=e.target;
     const r=el&&el.getAttribute&&el.getAttribute('role');
@@ -3897,7 +3897,9 @@ function renderCgVerify(){
   let b=VER_BANNER[st]||VER_BANNER.pending;
   if(st==='verified'&&cgPlan()==='premium')b={cls:'ok',ic:diamondSVG(30,'#13A552'),t:'Premium ověřená pečovatelka',s:'Máte odznak Premium a vyšší zobrazení ve vyhledávání.'};
   const rej=VERIFICATIONS.filter(v=>v.email===auth.email&&v.status==='rejected').slice(-1)[0];
-  const reason=(st==='rejected'&&rej&&rej.reason)?` Důvod: ${rej.reason}`:'';
+  const fix=st==='rejected'&&rej&&isFixReason(rej.reason);
+  if(fix)b={cls:'wait',ic:`<span style="color:#B7791F">${editSVG(28)}</span>`,t:'Žádost je potřeba opravit',s:'Opravte prosím tyto body a odešlete žádost znovu:'};
+  const reason=fix?`<ul class="vb-fix">${rej.reason.slice(VERIFY_FIX_PREFIX.length).split('; ').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:(st==='rejected'&&rej&&rej.reason)?` Důvod: ${esc(rej.reason)}`:'';
   document.getElementById('cgVerifyBanner').innerHTML=
     `<div class="verify-banner ${b.cls}"><span class="vb-ic">${b.ic}</span><div class="vb-t"><b>${b.t}</b><span>${b.s}${reason}</span></div></div>`;
   const form=document.getElementById('cgVerifyForm');
@@ -4387,7 +4389,8 @@ function renderAdminMoney(){
 }
 
 /* ---- ADMIN: fronta ověření ---- */
-function verBadge(st){
+function verBadge(st,reason){
+  if(st==='rejected'&&isFixReason(reason))return `<span class="res-badge res-fix">${editSVG(14)} K opravě</span>`;
   const ic=st==='approved'?checkSVG(14)
     :st==='rejected'?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="vertical-align:-2px"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
     :svgWrap(14,'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4.5l2.8 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>');
@@ -4406,6 +4409,7 @@ function renderAdminVerify(){
           <div><b>${esc(v.name)}</b><div class="rd">${esc(v.loc)} - sazba ${v.rate} Kč/hod - ${v.exp} let praxe</div></div>
           <div class="req-actions">
             <button class="btn btn-sm btn-ghost" onclick="downloadWithFx(this,()=>downloadDossier(${v.id}))">${downloadSVG(15)}Stáhnout .zip</button>
+            <button class="btn btn-sm btn-ghost" onclick="openVerifyFix(${v.id})">${editSVG(15)}Vyžádat opravu</button>
             <button class="btn btn-sm btn-gold" onclick="approveVerification(${v.id})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 5 5 9-11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Schválit</button>
             <button class="btn btn-sm btn-decline" onclick="rejectVerification(${v.id})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Zamítnout</button>
           </div>
@@ -4439,7 +4443,7 @@ function renderAdminVerify(){
           </button>
         </td>
         <td>${esc(v.cert||'—')}</td><td>${fmtDate(v.date)}</td>
-        <td style="text-align:right">${verBadge(v.status)}</td>
+        <td style="text-align:right">${verBadge(v.status,v.reason)}</td>
       </tr>
       ${open?`<tr class="adm-ver-detail-row"><td colspan="4"><div class="adm-ver-detail">${renderAdminDoneVerifyDetail(v)}</div></td></tr>`:''}`;
     }).join('')}</tbody></table>`:'<div class="empty">Zatím žádné zpracované žádosti.</div>';
@@ -4778,6 +4782,75 @@ function doRejectVerification(id,reason){
   apiSync(api('/verifications/'+id+'/reject',{method:'POST',body:{reason:v.reason}}));
   renderAdminVerify();renderNav();
   toast(`Žádost <b>${esc(v.name)}</b> byla zamítnuta.`,'error');
+}
+
+/* ---- ADMIN: vrácení žádosti k opravě (pečovatelce přijde e-mail se seznamem) ---- */
+const VERIFY_FIX_PREFIX='K opravě: ';
+function isFixReason(r){return typeof r==='string'&&r.indexOf(VERIFY_FIX_PREFIX)===0;}
+const VERIFY_FIX_OPTS=[
+  ['idfront','Doklad – přední strana','nečitelný, oříznutý nebo neplatný'],
+  ['idback','Doklad – zadní strana','nečitelný, oříznutý nebo neplatný'],
+  ['selfie','Selfie','není vidět obličej nebo neodpovídá dokladu'],
+  ['data','Údaje o dokladu','číslo dokladu nebo datum narození nesouhlasí'],
+  ['cert','Osvědčení','chybí, je nečitelné nebo neplatné'],
+  ['profile','Údaje v profilu','jméno, lokalita, sazba nebo praxe'],
+];
+let verifyFixId=null;
+function openVerifyFix(id){
+  const v=VERIFICATIONS.find(x=>x.id===id);if(!v)return;
+  verifyFixId=id;
+  let m=document.getElementById('verifyFixModal');
+  if(!m){
+    m=document.createElement('div');m.className='modal';m.id='verifyFixModal';
+    m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','vfxTitle');
+    document.body.appendChild(m);
+  }
+  m.style.zIndex='1900';
+  m.innerHTML=`<div class="modal-scrim" onclick="closeVerifyFix()"></div>
+    <div class="modal-card vfx-card">
+      <div class="cf-ic" style="color:#C9A233">${editSVG(30)}</div>
+      <h3 id="vfxTitle">Vyžádat opravu žádosti</h3>
+      <p class="msub"><b>${esc(v.name)}</b> dostane e-mail na ${esc(v.email||'—')} se seznamem, co je potřeba opravit. Žádost se jí vrátí a může ji poslat znovu.</p>
+      <div class="vfx-k">Co je špatně</div>
+      <div class="vfx-opts">${VERIFY_FIX_OPTS.map(([k,t,d])=>`<label class="vfx-opt"><input type="checkbox" value="${k}" onchange="vfxSync()"><span class="vfx-box">${checkSVG(13)}</span><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>
+      <label class="vfx-k" for="vfxMsg">Zpráva pro pečovatelku <span>(nepovinné)</span></label>
+      <textarea id="vfxMsg" class="inp" rows="3" maxlength="800" placeholder="Např. Na fotce dokladu je odlesk a není čitelné číslo. Vyfoťte ho prosím znovu na denním světle." oninput="vfxSync()"></textarea>
+      <div class="vfx-err" id="vfxErr"></div>
+      <div class="cf-actions">
+        <button class="btn btn-ghost" type="button" onclick="closeVerifyFix()">Zrušit</button>
+        <button class="btn btn-gold" type="button" id="vfxSend" onclick="sendVerifyFix()" disabled>${mailSVGfx()}Odeslat e-mail</button>
+      </div>
+    </div>`;
+  m.classList.add('open');document.body.style.overflow='hidden';
+  setTimeout(()=>{const f=m.querySelector('.vfx-opt input');if(f)f.focus();},60);
+}
+function mailSVGfx(){return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';}
+function vfxState(){
+  const m=document.getElementById('verifyFixModal');if(!m)return{issues:[],message:''};
+  return{issues:[...m.querySelectorAll('.vfx-opt input:checked')].map(i=>i.value),message:(document.getElementById('vfxMsg').value||'').trim()};
+}
+function vfxSync(){const st=vfxState();const b=document.getElementById('vfxSend');if(b)b.disabled=!(st.issues.length||st.message);const e=document.getElementById('vfxErr');if(e)e.textContent='';}
+function closeVerifyFix(){
+  const m=document.getElementById('verifyFixModal');
+  if(m)m.classList.remove('open');
+  document.body.style.overflow=document.querySelector('.modal.open')?'hidden':'';
+  verifyFixId=null;
+}
+async function sendVerifyFix(){
+  const id=verifyFixId;const v=VERIFICATIONS.find(x=>x.id===id);if(!v)return;
+  const st=vfxState();if(!st.issues.length&&!st.message)return;
+  const btn=document.getElementById('vfxSend');if(btn){btn.disabled=true;btn.textContent='Odesílám…';}
+  try{
+    const r=await api('/verifications/'+id+'/request-fix',{method:'POST',body:st});
+    v.status='rejected';v.reason=(r&&r.reason)||VERIFY_FIX_PREFIX;
+    if(cgStatusMap[v.email]!=='verified')cgStatusMap[v.email]='rejected';
+    closeVerifyFix();
+    renderAdminVerify();renderNav();
+    toast(`E-mail s opravami odešel <b>${esc(v.name)}</b>.`,'success');
+  }catch(ex){
+    if(btn){btn.disabled=false;btn.innerHTML=mailSVGfx()+'Odeslat e-mail';}
+    const e=document.getElementById('vfxErr');if(e)e.textContent=(ex&&ex.message)||'E-mail se nepodařilo odeslat.';
+  }
 }
 
 /* ---- ADMIN: pečovatelky ---- */
@@ -6618,6 +6691,7 @@ const AUDIT_ACTION_LABELS={
   'admin.user.requestPhone':'Výzva k doplnění telefonu',
   'admin.verification.approve':'Schválení ověření',
   'admin.verification.reject':'Zamítnutí ověření',
+  'admin.verification.request_fix':'Vrácení ověření k opravě',
   'admin.broadcast.create':'Odeslání hromadné zprávy',
   'admin.settings.update':'Změna nastavení'
 };

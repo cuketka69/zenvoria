@@ -2460,6 +2460,43 @@ function certExpiryReminderMail({ name, certs, country }) {
     }),
   };
 }
+/* Co může správce u žádosti o ověření vrátit k opravě (klíče posílá frontend). */
+const VERIFY_FIX_PREFIX = 'K opravě: ';
+const VERIFY_FIX_ISSUES = {
+  idfront: { cs: 'Doklad (přední strana) je nečitelný, oříznutý nebo neplatný', sk: 'Doklad (predná strana) je nečitateľný, orezaný alebo neplatný' },
+  idback: { cs: 'Doklad (zadní strana) je nečitelný, oříznutý nebo neplatný', sk: 'Doklad (zadná strana) je nečitateľný, orezaný alebo neplatný' },
+  selfie: { cs: 'Na selfie není dobře vidět obličej nebo neodpovídá dokladu', sk: 'Na selfie nie je dobre vidieť tvár alebo nezodpovedá dokladu' },
+  data: { cs: 'Údaje o dokladu (číslo dokladu, datum narození) nesouhlasí', sk: 'Údaje o doklade (číslo dokladu, dátum narodenia) nesúhlasia' },
+  cert: { cs: 'Osvědčení chybí, je nečitelné nebo neplatné', sk: 'Osvedčenie chýba, je nečitateľné alebo neplatné' },
+  profile: { cs: 'Údaje v profilu (jméno, lokalita, sazba, praxe) je potřeba upravit', sk: 'Údaje v profile (meno, lokalita, sadzba, prax) je potrebné upraviť' },
+};
+function verificationFixMail({ name, keys, message, country }) {
+  const sk = country === 'sk';
+  const firstName = (name || '').trim().split(/\s+/)[0] || (sk ? 'opatrovateľka' : 'pečovatelko');
+  const items = (keys || []).map((k) => VERIFY_FIX_ISSUES[k] && VERIFY_FIX_ISSUES[k][sk ? 'sk' : 'cs']).filter(Boolean);
+  const T_ = sk
+    ? { subject: 'Vašu žiadosť o overenie je potrebné opraviť', title: 'Žiadosť je potrebné opraviť', intro: `Dobrý deň, ${firstName}. Pri kontrole vašej žiadosti o overenie sme narazili na niečo, čo je potrebné opraviť:`, note: 'Správa od správcu', after: 'Opravte prosím uvedené body a odošlite žiadosť znova. Potom ju čo najskôr skontrolujeme.', cta: 'Opraviť žiadosť', state: 'Na opravu', hi: 'Dobrý deň', bye: 'S pozdravom,\nTím ZENVORIA', closing: 'Radi vám pomôžeme.', footer: 'Tento e-mail informuje o stave vašej žiadosti o overenie v ZENVORIA.', url: `${APP_URL_SK}/#cg-verify` }
+    : { subject: 'Vaši žádost o ověření je potřeba opravit', title: 'Žádost je potřeba opravit', intro: `Dobrý den, ${firstName}. Při kontrole vaší žádosti o ověření jsme narazili na něco, co je potřeba opravit:`, note: 'Zpráva od správce', after: 'Opravte prosím uvedené body a odešlete žádost znovu. Pak ji co nejdříve zkontrolujeme.', cta: 'Opravit žádost', state: 'K opravě', hi: 'Dobrý den', bye: 'S pozdravem,\nTým ZENVORIA', closing: 'Rádi vám pomůžeme.', footer: 'Tento e-mail informuje o stavu vaší žádosti o ověření v ZENVORIA.', url: `${APP_URL}/#cg-verify` };
+  const listHtml = items.length ? `<ul style="margin:0 0 16px 0;padding-left:20px;text-align:left;">${items.map((l) => `<li style="margin-bottom:8px;text-align:left;">${escapeHtml(l)}</li>`).join('')}</ul>` : '';
+  const msgHtml = message ? `<p style="margin:0 0 6px 0;font-weight:600;">${T_.note}:</p><p style="margin:0 0 14px 0;padding:10px 14px;border-left:3px solid #C9A233;background:#FBF6EA;white-space:pre-line;">${escapeHtml(message)}</p>` : '';
+  return {
+    subject: T_.subject,
+    text: `${T_.hi}, ${name || firstName},\n\n${T_.intro.split('. ').slice(1).join('. ')}\n${items.map((l) => '- ' + l).join('\n')}${message ? `\n\n${T_.note}: ${message}` : ''}\n\n${T_.after}\n${T_.url}\n\n${T_.bye}`,
+    html: renderEmailLayout({
+      preheader: T_.subject + '.',
+      title: T_.title,
+      intro: T_.intro,
+      bodyHtml: `<div style="text-align:left;max-width:470px;margin:0 auto;">${listHtml}${msgHtml}</div><p style="margin:0;">${T_.after}</p>`,
+      ctaLabel: T_.cta,
+      ctaUrl: T_.url,
+      ctaNote: '',
+      facts: [{ label: sk ? 'Stav overenia' : 'Stav ověření', value: T_.state }],
+      closingTitle: T_.closing,
+      closingSubtitle: 'Tým Zenvoria',
+      footerNote: T_.footer,
+    }),
+  };
+}
 function verificationResultMail({ name, approved, reason, country }) {
   const sk = country === 'sk';
   const firstName = (name || '').trim().split(/\s+/)[0] || (sk ? 'opatrovateľka' : 'pečovatelko');
@@ -4126,6 +4163,7 @@ const JS_SK_TRANSLATIONS = [
   // VER_BANNER — stav ověření na dashboardu pečovatelky
   ["t:'Jste ověřená pečovatelka',s:'Váš profil je viditelný rodinám ve vyhledávání.'},", "t:'Ste overená opatrovateľka',s:'Váš profil je viditeľný rodinám vo vyhľadávaní.'},"],
   ["t:'Žádost čeká na schválení',s:'Správce kontroluje vaše doklady, zpravidla do 48 hodin.'},", "t:'Žiadosť čaká na schválenie',s:'Správca kontroluje vaše doklady, zvyčajne do 48 hodín.'},"],
+  ["t:'Žádost je potřeba opravit',s:'Opravte prosím tyto body a odešlete žádost znovu:'}", "t:'Žiadosť je potrebné opraviť',s:'Opravte prosím tieto body a odošlite žiadosť znova:'}"],
   ["t:'Žádost byla zamítnuta',s:'Upravte prosím údaje a odešlete znovu.'},", "t:'Žiadosť bola zamietnutá',s:'Upravte prosím údaje a odošlite znova.'},"],
   ["t:'Dokončete své ověření',s:'Vyplňte formulář a nahrejte osvědčení, abyste se zobrazili rodinám.'}", "t:'Dokončite svoje overenie',s:'Vyplňte formulár a nahrajte osvedčenia, aby ste sa zobrazili rodinám.'}"],
   ["${st==='submitted'?'Zobrazit stav':'Ověřit se'}", "${st==='submitted'?'Zobraziť stav':'Overiť sa'}"],
@@ -6839,6 +6877,28 @@ app.post('/api/verifications/:id/reject', requireRole('admin'), h(async (req, re
   }
   fireAudit('admin.verification.reject', { req, actor: auditActor(req), targetType: 'verification', targetId: id, status: 'success', metadata: { email: v && v.email || null, reason: reason ? 'provided' : 'empty' } });
   res.json({ ok: true });
+}));
+
+// admin vrátí žádost k opravě: pečovatelce přijde e-mail se seznamem, co je špatně, a může žádost poslat znovu
+app.post('/api/verifications/:id/request-fix', requireRole('admin'), h(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Neplatné ID žádosti.' });
+  const b = req.body || {};
+  const keys = Array.isArray(b.issues) ? [...new Set(b.issues.map((k) => String(k)))].filter((k) => VERIFY_FIX_ISSUES[k]) : [];
+  const message = trimmedString(b.message, 800);
+  if (!keys.length && !message) return res.status(400).json({ error: 'Vyberte, co je potřeba opravit, nebo napište zprávu.' });
+  const rows = await restSelect(T.verifications, `id=eq.${id}&select=email,name,status&limit=1`);
+  const v = rows && rows[0];
+  if (!v) return res.status(404).json({ error: 'Žádost nenalezena.' });
+  if (v.status !== 'submitted') return res.status(409).json({ error: 'Žádost už byla vyřízena.' });
+  const u = v.email ? await findUserByEmail(v.email) : null;
+  const country = (u && u.country) || countryForReq(req);
+  const reason = (VERIFY_FIX_PREFIX + [...keys.map((k) => VERIFY_FIX_ISSUES[k].cs), ...(message ? [message] : [])].join('; ')).slice(0, 1000);
+  await restUpdate(T.verifications, `id=eq.${id}`, { status: 'rejected', reason }, { prefer: 'return=minimal' });
+  if (v.email) await notifyMail({ to: v.email, category: 'email', ...verificationFixMail({ name: v.name, keys, message, country }) });
+  if (u) await createNotification(u.id, { type: 'verification', title: 'Žádost o ověření je potřeba opravit', body: reason.slice(VERIFY_FIX_PREFIX.length) || null, link: 'cg-verify' });
+  fireAudit('admin.verification.request_fix', { req, actor: auditActor(req), targetType: 'verification', targetId: id, status: 'success', metadata: { email: v.email || null, issues: keys, message: message ? 'provided' : 'empty' } });
+  res.json({ ok: true, reason });
 }));
 
 /* ---------------- RECENZE ---------------- */
