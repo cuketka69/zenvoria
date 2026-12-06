@@ -9589,3 +9589,57 @@ function sendHelpChatMessage(e){
 }
 
 initApp().catch(e=>console.error('initApp',e)).finally(hideAppLoader);
+
+/* =====================================================================
+   MODERNÍ VRSTVA POHYBU (2026-12)
+   - obsah se při scrollu plynule objevuje (i na dynamicky vykreslených stránkách)
+   - karty mají světelný odlesk pod kurzorem
+   - ukazatel posunu stránky, nekonečný pás výhod na úvodu
+   Při systémovém „omezit pohyb“ se nic z toho nezapne.
+   ===================================================================== */
+(function zvMotion(){
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // pás výhod: zdvojit obsah, aby animace navazovala bez mezery
+  const track=document.querySelector('.zv-mq-track');
+  if(track&&!track.dataset.dup){track.dataset.dup='1';track.innerHTML+=track.innerHTML;}
+  if(reduce||!('IntersectionObserver'in window))return;
+  const root=document.documentElement;root.classList.add('zv-motion');
+
+  const RV=['.zv-about h2','.zv-about-body > *','.zv-sec-title','.zv-sec-head > p','.zv-aud-grid > .aud','#servGrid > .zv-svc','.zv-voice','.zv-values-row > .zv-val',
+    '.view .page-head','.view .sec-head','.ht-card','.howto-switch','.howto-guide','.howto-cta','.care-card','.plan-card','.guide-card','.cj-card','.zv-cta-card','footer .foot-grid > div'];
+  const SPOT=['.aud','.care-card','.ht-card','.plan-card','.guide-card','.cj-card'];
+  const rvSel=RV.join(','),spotSel=SPOT.join(',');
+  const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('zv-in');io.unobserve(e.target);}});},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+  function scan(){
+    document.querySelectorAll(rvSel).forEach(el=>{
+      if(el.dataset.zvRv)return;
+      if(el.closest('.modal,.zv-float,#cookieBar,.toast'))return;
+      el.dataset.zvRv='1';
+      // zpoždění podle pořadí mezi sourozenci stejného typu (max. 6 kroků)
+      const sibs=el.parentElement?Array.from(el.parentElement.children).filter(x=>x.matches(rvSel)):[el];
+      el.style.setProperty('--rv-d',(Math.min(Math.max(0,sibs.indexOf(el)),6)*0.08)+'s');
+      el.classList.add('zv-rv');io.observe(el);
+    });
+    document.querySelectorAll(spotSel).forEach(el=>{if(!el.classList.contains('zv-spot'))el.classList.add('zv-spot');});
+  }
+  let pend=0;const queue=()=>{if(!pend)pend=requestAnimationFrame(()=>{pend=0;scan();});};
+  scan();
+  new MutationObserver(queue).observe(document.body,{childList:true,subtree:true});
+
+  // světelný odlesk karet pod kurzorem
+  if(window.matchMedia('(hover:hover)').matches){
+    document.addEventListener('pointermove',e=>{
+      const el=e.target&&e.target.closest&&e.target.closest('.zv-spot');if(!el)return;
+      const r=el.getBoundingClientRect();
+      el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px');
+    },{passive:true});
+  }
+
+  // ukazatel posunu stránky
+  const bar=document.createElement('div');bar.id='zvProgress';bar.setAttribute('aria-hidden','true');document.body.appendChild(bar);
+  let raf=0;
+  const upd=()=>{raf=0;const h=document.documentElement.scrollHeight-window.innerHeight;bar.style.transform=`scaleX(${h>0?Math.min(1,window.scrollY/h):0})`;};
+  window.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(upd);},{passive:true});
+  window.addEventListener('resize',()=>{if(!raf)raf=requestAnimationFrame(upd);},{passive:true});
+  upd();
+})();

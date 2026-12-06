@@ -3413,6 +3413,22 @@ app.post('/api/presence/chat', requireAuth, h(async (req, res) => {
 // zbytek appky (deferred-views.html, app.js) čeká na další fázi lokalizace (viz plán SK verze);
 // jde o doslovná nahrazení celých frází v rámci index.html, ne o obecnou i18n vrstvu
 const HOME_SK_TRANSLATIONS = [
+  // hero: plovoucí kartičky a běžící pás výhod
+  ['<h2 class="zv-cta-h">Najděte ověřenou pečovatelku ještě dnes</h2>', '<h2 class="zv-cta-h">Nájdite overenú opatrovateľku ešte dnes</h2>'],
+  ['<p class="zv-cta-p">Projděte profily, recenze a volné termíny pečovatelek ve svém okolí.</p>', '<p class="zv-cta-p">Prezrite si profily, recenzie a voľné termíny opatrovateliek vo svojom okolí.</p>'],
+  ['<b class="zv-ft1">Ověřená pečovatelka</b>', '<b class="zv-ft1">Overená opatrovateľka</b>'],
+  ['<small class="zv-fs1">Doklady i reference zkontrolovány</small>', '<small class="zv-fs1">Doklady aj referencie skontrolované</small>'],
+  ['<b class="zv-ft2">Příchod potvrzen</b>', '<b class="zv-ft2">Príchod potvrdený</b>'],
+  ['<small class="zv-fs2">PIN kódem při příchodu</small>', '<small class="zv-fs2">PIN kódom pri príchode</small>'],
+  ['<b class="zv-ft3">Zápis z návštěvy</b>', '<b class="zv-ft3">Zápis z návštevy</b>'],
+  ['<small class="zv-fs3">Dobrá nálada · léky podány</small>', '<small class="zv-fs3">Dobrá nálada · lieky podané</small>'],
+  ['<span class="zv-mq">Ověřené doklady a reference</span>', '<span class="zv-mq">Overené doklady a referencie</span>'],
+  ['<span class="zv-mq">Deník péče po každé návštěvě</span>', '<span class="zv-mq">Denník starostlivosti po každej návšteve</span>'],
+  ['<span class="zv-mq">Příchod potvrzený PIN kódem</span>', '<span class="zv-mq">Príchod potvrdený PIN kódom</span>'],
+  ['<span class="zv-mq">Bezpečné platby přes ZENVORII</span>', '<span class="zv-mq">Bezpečné platby cez ZENVORIU</span>'],
+  ['<span class="zv-mq">Recenze od skutečných rodin</span>', '<span class="zv-mq">Recenzie od skutočných rodín</span>'],
+  ['<span class="zv-mq">SOS kontakt 24/7</span>', '<span class="zv-mq">SOS kontakt 24/7</span>'],
+  ['<span class="zv-mq">Chat přímo s pečovatelkou</span>', '<span class="zv-mq">Chat priamo s opatrovateľkou</span>'],
   // ukázky aplikace v krocích pro rodiny (musí být první — obecnější páry by je jinak přepsaly)
   ['<span class="hd-input-t">Praha 6</span>', '<span class="hd-input-t">Bratislava</span>'],
   ['<span class="hd-btn gold sm">Hledat</span>', '<span class="hd-btn gold sm">Hľadať</span>'],
