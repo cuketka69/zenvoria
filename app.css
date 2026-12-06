@@ -2980,3 +2980,55 @@ html.zv-motion .zv-rv.zv-in{opacity:1;transform:none;filter:none}
 .zv-phone-scr img.was{opacity:0;transform:translateX(-10%) scale(.98)}
 @media (max-width:860px){.zv-appshow-grid{grid-template-columns:minmax(0,1fr)}.zv-phone-wrap{order:-1}}
 @media (prefers-reduced-motion:reduce){.zv-phone{animation:none}.zv-steps li.on.run .bar{animation:none;transform:scaleX(1)}.zv-phone-scr img{transition:none}}
+
+/* =====================================================================
+   MODERNÍ VRSTVA v7 — PŘIHLÁŠENÉ ČÁSTI (rodina, pečovatelka, admin)
+   skleněné karty místo linek, záře v záhlaví, živé řádky
+   ===================================================================== */
+/* záhlaví přehledu: jemná záře a pozlacený prstenec kolem fotky */
+.dash-head{position:relative;isolation:isolate}
+.dash-head::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:radial-gradient(28% 55% at 14% 55%,rgba(220,192,134,.13),transparent 100%),radial-gradient(30% 60% at 82% 45%,rgba(46,140,100,.18),transparent 100%)}
+.dash-head .ava{position:relative}
+.dash-head .ava::after{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg,#DCC086,rgba(220,192,134,0) 35%,#F3E3B8 60%,rgba(220,192,134,0) 85%,#DCC086);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 2px));
+  animation:zvSpin 6s linear infinite}
+.dash-head h1{background:linear-gradient(100deg,#F8F4EA 0%,#F8F4EA 55%,#E9CF94 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* statistiky: skleněné karty */
+.stat-grid{gap:14px;border-bottom:0}
+.stat,.stat:first-child{padding:20px 22px 22px;border-radius:20px;border:1px solid rgba(220,192,134,.18);
+  background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012));box-shadow:0 20px 40px -30px rgba(0,0,0,.6)}
+.stat+.stat{border-left:1px solid rgba(220,192,134,.18)}
+.stat::after{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(243,227,184,.55),transparent)}
+@media (hover:hover){.stat:hover{transform:translateY(-4px);box-shadow:0 30px 50px -30px rgba(0,0,0,.7),0 0 0 1px rgba(220,192,134,.4)}}
+.stat .sv{background:linear-gradient(180deg,#FFFFFF,#E9DDBF);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* panely: zaoblené skleněné bloky */
+.panel{border:1px solid rgba(220,192,134,.16);border-radius:24px;padding:22px 24px 14px;
+  background:linear-gradient(170deg,rgba(255,255,255,.04),rgba(255,255,255,.01));box-shadow:0 24px 50px -40px rgba(0,0,0,.7)}
+.panel-h b{display:inline-flex;align-items:center;gap:12px}
+.panel-h b::after{content:"";width:7px;height:7px;border-radius:50%;background:#C6A35C;box-shadow:0 0 10px rgba(198,163,92,.8);order:-1}
+.panel .order:last-child,.panel .qa-item:last-child{border-bottom:0}
+
+/* řádky: objednávky, rychlé akce, poptávky */
+.order,.qa-item{border-radius:14px;transition:background .3s ease,transform .3s ease,box-shadow .3s ease}
+@media (hover:hover){
+  .order[role="button"]:hover,.qa-item:hover{background:rgba(220,192,134,.07);transform:translateX(4px);box-shadow:inset 2px 0 0 #C6A35C}
+}
+.qa-item svg:last-child{transition:transform .3s ease}
+@media (hover:hover){.qa-item:hover svg:last-child{transform:translateX(4px)}}
+.req{border-radius:18px;border-color:rgba(220,192,134,.2);background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.01))}
+@media (hover:hover){.req:hover{border-color:rgba(220,192,134,.45);box-shadow:0 20px 40px -28px rgba(0,0,0,.7)}}
+/* tabulky v administraci */
+.adm-table tr td{transition:background .25s ease}
+.adm-table tbody tr:hover td{background:rgba(220,192,134,.07)}
+/* záhlaví ostatních stránek aplikace */
+.view .page-head{position:relative;isolation:isolate}
+.view .page-head::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:radial-gradient(30% 60% at 16% 55%,rgba(46,140,100,.16),transparent 100%)}
+@media (prefers-reduced-motion:reduce){.dash-head .ava::after{animation:none}}
+@media (max-width:900px){
+  .stat-grid .stat:nth-child(n){padding:16px 16px 18px;border:1px solid rgba(220,192,134,.18)}
+}

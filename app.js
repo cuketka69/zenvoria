@@ -9606,15 +9606,35 @@ initApp().catch(e=>console.error('initApp',e)).finally(hideAppLoader);
   const root=document.documentElement;root.classList.add('zv-motion');
 
   const RV=['.zv-about h2','.zv-about-body > *','.zv-sec-title','.zv-sec-head > p','.zv-aud-grid > .aud','#servGrid > .zv-svc','.zv-voice','.zv-values-row > .zv-val',
-    '.view .page-head','.view .sec-head','.ht-card','.howto-switch','.howto-guide','.howto-cta','.care-card','.plan-card','.guide-card','.cj-card','.zv-cta-card','footer .foot-grid > div'];
-  const SPOT=['.aud','.care-card','.ht-card','.plan-card','.guide-card','.cj-card'];
+    '.view .page-head','.view .sec-head','.ht-card','.howto-switch','.howto-guide','.howto-cta','.care-card','.plan-card','.guide-card','.cj-card','.zv-cta-card','footer .foot-grid > div',
+    '.dash-head','.stat-grid > .stat','.panel','.order','.req','.qa-item','.cj-card'];
+  const SPOT=['.aud','.care-card','.ht-card','.plan-card','.guide-card','.cj-card','.stat','.panel','.req'];
+  // animace jen při otevření stránky — prvky překreslené později (obnova dat) se ukážou hned, ať nic nebliká
+  let shownAt=Date.now();
+  const mark=()=>{shownAt=Date.now();};
+  ['go','updateAuthUI'].forEach(fn=>{const orig=window[fn];if(typeof orig==='function')window[fn]=function(){mark();return orig.apply(this,arguments);};});
   const rvSel=RV.join(','),spotSel=SPOT.join(',');
-  const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('zv-in');io.unobserve(e.target);}});},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+  const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('zv-in');if(e.target.matches('.stat-grid > .stat'))countUp(e.target);io.unobserve(e.target);}});},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+  // čísla ve statistikách naskočí (jen jednoduchá čísla; když je aplikace mezitím přepíše, odpočet se zastaví)
+  function countUp(card){
+    const el=card.querySelector('.sv');if(!el||el.dataset.zvCount)return;el.dataset.zvCount='1';
+    if(el.children.length)return;
+    const txt=el.textContent,m=txt.match(/^(\D*?)(\d[\d\u00a0 ]*(?:[.,]\d+)?)(.*)$/s);if(!m)return;
+    const num=m[2].replace(/[\u00a0 ]+$/,''),tail=m[2].slice(num.length)+m[3];
+    const raw=num.replace(/[\u00a0 ]/g,''),dec=(raw.split(/[.,]/)[1]||'').length,target=parseFloat(raw.replace(',','.'));
+    if(!isFinite(target)||target===0)return;
+    const sep=num.includes(',')?',':'.',fmt=(v)=>{const f=v.toFixed(dec).split('.');f[0]=f[0].replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');return f.join(sep);};
+    const t0=performance.now(),D=900;let last='';
+    const step=(now)=>{if(last&&el.textContent!==last)return;const u=Math.min(1,(now-t0)/D),e=1-Math.pow(1-u,3);
+      last=m[1]+fmt(target*e)+tail;el.textContent=last;if(u<1)requestAnimationFrame(step);else el.textContent=txt;};
+    requestAnimationFrame(step);
+  }
   function scan(){
     document.querySelectorAll(rvSel).forEach(el=>{
       if(el.dataset.zvRv)return;
       if(el.closest('.modal,.zv-float,#cookieBar,.toast'))return;
       el.dataset.zvRv='1';
+      if(Date.now()-shownAt>2500){if(el.matches('.stat-grid > .stat'))countUp(el);return;}
       // zpoždění podle pořadí mezi sourozenci stejného typu (max. 6 kroků)
       const sibs=el.parentElement?Array.from(el.parentElement.children).filter(x=>x.matches(rvSel)):[el];
       el.style.setProperty('--rv-d',(Math.min(Math.max(0,sibs.indexOf(el)),6)*0.08)+'s');
