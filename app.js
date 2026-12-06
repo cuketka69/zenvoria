@@ -4276,18 +4276,29 @@ function renderAdminDash(){
   document.getElementById('admIntro').textContent=pend
     ?`Čeká na vás ${pend} ${pend===1?'žádost':(pend<5?'žádosti':'žádostí')} o ověření.`
     :'Žádné čekající žádosti o ověření.';
+  // trendy za 30 dní (mini graf) a změna za posledních 7 dní
+  const verDates=VERIFICATIONS.map(v=>v.date);
+  const vEmails=new Set(CAREGIVERS.filter(c=>c.verified&&!c.suspended).map(c=>String(c.email||'').toLowerCase()));
+  const cgJoined=USERS.filter(u=>u.role==='caregiver'&&vEmails.has(String(u.email||'').toLowerCase())).map(u=>u.joined);
+  const famJoined=USERS.filter(u=>u.role==='family').map(u=>u.joined);
+  const ordDates=ORDERS.map(o=>o.createdAt||o.date);
   const stats=[
-    {ic:'M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5l-8-3Z',v:pend,l:'Čeká na ověření',view:'admin-verify'},
-    {ic:'M20 6 9 17l-5-5',v:verified,l:'Ověřené pečovatelky',view:'admin-caregivers'},
-    {ic:'M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 20c0-3.5 3-6 6-6s6 2.5 6 6',v:USERS.filter(u=>u.role==='family').length,l:'Registrované rodiny',view:'admin-users'},
-    {ic:'M4 5h16v15H4zM8 2v4M16 2v4M4 9h16',v:ORDERS.length,l:'Objednávek celkem',view:'admin-orders'}
+    {ic:'M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5l-8-3Z',v:pend,l:'Čeká na ověření',view:'admin-verify',series:admSeries(verDates,30,false),d:admRecent(verDates,7),u:'nových za 7 dní'},
+    {ic:'M20 6 9 17l-5-5',v:verified,l:'Ověřené pečovatelky',view:'admin-caregivers',series:admSeries(cgJoined,30,true),d:admRecent(cgJoined,7),u:'za 7 dní'},
+    {ic:'M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 20c0-3.5 3-6 6-6s6 2.5 6 6',v:USERS.filter(u=>u.role==='family').length,l:'Registrované rodiny',view:'admin-users',series:admSeries(famJoined,30,true),d:admRecent(famJoined,7),u:'za 7 dní'},
+    {ic:'M4 5h16v15H4zM8 2v4M16 2v4M4 9h16',v:ORDERS.length,l:'Objednávek celkem',view:'admin-orders',series:admSeries(ordDates,30,true),d:admRecent(ordDates,7),u:'za 7 dní'}
   ];
   document.getElementById('admStats').innerHTML=stats.map(s=>`
-    <div class="stat"><div class="stat-top"><span class="sl">${s.l}</span><div class="si">${sIcon(s.ic)}</div></div><div class="sv">${s.v}</div>
-      <button type="button" class="lnk" style="margin-top:12px" onclick="go('${s.view}')">Zobrazit</button>
+    <div class="stat adm-stat"><div class="stat-top"><span class="sl">${s.l}</span><div class="si">${sIcon(s.ic)}</div></div><div class="sv">${s.v}</div>
+      <div class="adm-stat-foot">${s.d>0?`<span class="adm-delta up">+${s.d} ${s.u}</span>`:`<span class="adm-delta">beze změny za 7 dní</span>`}</div>
+      ${admSpark(s.series)}
+      <button type="button" class="lnk" style="margin-top:10px" onclick="go('${s.view}')">Zobrazit</button>
     </div>`).join('');
+  renderAdminAttention();
+  renderAdminMoney();
   document.getElementById('admPendBadge').textContent=pend;
   const q=VERIFICATIONS.filter(v=>v.status==='submitted');
+  const pendPanel=document.getElementById('admPendPanel');if(pendPanel)pendPanel.hidden=!q.length;
   document.getElementById('admPendPreview').innerHTML=q.length
     ?q.slice(0,4).map(v=>`
       <div class="req">
@@ -4296,6 +4307,83 @@ function renderAdminDash(){
         <div class="req-actions"><button class="btn btn-sm btn-gold" onclick="go('admin-verify')">Zkontrolovat</button></div>
       </div>`).join('')
     :'<div class="empty">Žádné čekající žádosti.</div>';
+}
+
+/* ---- ADMIN přehled: trendy, „co potřebuje pozornost“, peníze ---- */
+function admYmd(t){const d=new Date(t);return isNaN(d)?null:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function admYm(t){const k=admYmd(t);return k?k.slice(0,7):'';}
+/* počty po dnech za posledních `days` dní; cumulative = celkový stav ke dni */
+function admSeries(dates,days,cumulative){
+  const now=new Date();now.setHours(12,0,0,0);
+  const keys=[];for(let i=days-1;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);keys.push(admYmd(d));}
+  const cnt={};let before=0;
+  dates.forEach(x=>{const k=admYmd(x);if(!k)return;if(k<keys[0])before++;else cnt[k]=(cnt[k]||0)+1;});
+  let acc=before;return keys.map(k=>cumulative?(acc+=cnt[k]||0):(cnt[k]||0));
+}
+function admRecent(dates,days){const lim=Date.now()-days*864e5;return dates.filter(x=>{const t=Date.parse(x);return !isNaN(t)&&t>=lim&&t<=Date.now()+864e5;}).length;}
+let admSparkSeq=0;
+function admSpark(vals){
+  const w=120,h=34,max=Math.max(...vals),min=Math.min(...vals),rng=Math.max(1,max-min);
+  const pts=vals.map((v,i)=>[i*(w/Math.max(1,vals.length-1)),h-3-((v-min)/rng)*(h-8)]);
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const id='admSp'+(++admSparkSeq);
+  return `<svg class="adm-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCC086" stop-opacity=".32"/><stop offset="1" stop-color="#DCC086" stop-opacity="0"/></linearGradient></defs><path d="${line} L${w} ${h} L0 ${h} Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="#DCC086" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function renderAdminAttention(){
+  const el=document.getElementById('admAttn');if(!el)return;
+  const tomorrow=admYmd(Date.now()+864e5);
+  const pend=pendingVerCount();
+  const pendOrders=ORDERS.filter(o=>o.status==='pending');
+  const urgent=pendOrders.filter(o=>String(o.date||'')<=tomorrow).length;
+  const now=Date.now(),soon=now+7*864e5;
+  const expiring=CAREGIVERS.filter(c=>c.plan&&!c.suspended&&c.trialUntil&&Date.parse(c.trialUntil)>now&&Date.parse(c.trialUntil)<=soon).length;
+  const noPlan=CAREGIVERS.filter(c=>c.verified&&!c.suspended&&!c.plan).length;
+  const I={
+    shield:'<path d="M12 3 5 6v5.5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
+    clock:'<circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    gem:'<path d="M12 21 3 9.5 6.5 4h11L21 9.5 12 21Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3 9.5h18" stroke="currentColor" stroke-width="1.7"/>',
+    user:'<circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'};
+  const items=[
+    {n:pend,t:'Žádosti o ověření',d:'Pečovatelky čekají na kontrolu dokladů.',v:'admin-verify',lvl:'hi',ic:I.shield},
+    {n:REPORTS.length,t:'Nahlášení ke kontrole',d:'Nahlášené recenze nebo zprávy.',v:'admin-reports',lvl:'hi',ic:I.flag},
+    {n:pendOrders.length,t:'Objednávky bez potvrzení',d:urgent?`Z toho ${urgent} s termínem do zítřka.`:'Čekají na reakci pečovatelky.',v:'admin-orders',lvl:urgent?'hi':'mid',ic:I.clock},
+    {n:expiring,t:'Tarify končící do 7 dní',d:'Zkušební nebo ručně nastavený tarif brzy vyprší.',v:'admin-caregivers',lvl:'mid',ic:I.gem},
+    {n:noPlan,t:'Ověřené pečovatelky bez tarifu',d:'Můžete jim poslat upozornění na tarif.',v:'admin-caregivers',lvl:'low',ic:I.user},
+  ].filter(x=>x.n>0);
+  const cnt=document.getElementById('admAttnCount');if(cnt)cnt.textContent=items.length;
+  el.innerHTML=items.length?items.map(x=>`<button type="button" class="adm-attn-item lvl-${x.lvl}" onclick="go('${x.v}')">
+      <span class="adm-attn-ic">${svgWrap(20,x.ic)}</span><span class="adm-attn-tx"><b>${x.t}</b><small>${x.d}</small></span><span class="adm-attn-n">${x.n}</span>
+    </button>`).join('')
+    :`<div class="adm-attn-ok"><span class="adm-attn-okic">${checkCircleSVG(26)}</span><div><b>Vše vyřízeno</b><span>Nic nečeká na vaši reakci.</span></div></div>`;
+}
+function renderAdminMoney(){
+  const el=document.getElementById('admMoney');if(!el)return;
+  const fmt=n=>Math.round(n).toLocaleString('cs-CZ');
+  const now=new Date(),cur=admYm(now),prev=admYm(new Date(now.getFullYear(),now.getMonth()-1,15));
+  const mEl=document.getElementById('admMoneyMonth');if(mEl)mEl.textContent=now.toLocaleDateString('cs-CZ',{month:'long',year:'numeric'});
+  const invSum=m=>INVOICES.filter(i=>admYm(i.issuedAt)===m).reduce((s,i)=>s+(Number(i.amountCzk)||0),0);
+  const thisInv=invSum(cur),lastInv=invSum(prev);
+  let trend='zatím bez plateb',tcls='';
+  if(lastInv>0){const pct=Math.round((thisInv-lastInv)/lastInv*100);trend=`${pct>=0?'+':''}${pct} % proti minulému měsíci`;tcls=pct>=0?'up':'down';}
+  else if(thisInv>0){trend='první platby za poslední 2 měsíce';tcls='up';}
+  const active=CAREGIVERS.filter(c=>!c.suspended);
+  const paying=active.filter(c=>c.plan&&c.hasStripeSubscription);
+  const mrrCz=paying.filter(c=>c.country!=='sk').reduce((s,c)=>s+((planPrices.cz||{})[c.plan]||0),0);
+  const mrrSk=paying.filter(c=>c.country==='sk').reduce((s,c)=>s+((planPrices.sk||{})[c.plan]||0),0);
+  const done=ORDERS.filter(o=>o.status==='done'&&String(o.date||'').slice(0,7)===cur);
+  const care=done.reduce((s,o)=>{try{return s+(cg(o.cid)?orderPrice(o):0);}catch(e){return s;}},0);
+  const prem=active.filter(c=>c.plan==='premium').length,start=active.filter(c=>c.plan==='start').length,none=active.filter(c=>c.verified&&!c.plan).length;
+  const months=[...Array(6)].map((_,k)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+k,15);return {k:admYm(d),l:d.toLocaleDateString('cs-CZ',{month:'short'}).replace('.','')};});
+  const bars=months.map(m=>({...m,v:invSum(m.k)})),maxB=Math.max(1,...bars.map(b=>b.v));
+  el.innerHTML=`<div class="adm-money-grid">
+      <div class="adm-m"><span>Vybráno za tarify</span><b>${fmt(thisInv)} Kč</b><em class="${tcls}">${trend}</em></div>
+      <div class="adm-m"><span>Pravidelný příjem měsíčně</span><b>${fmt(mrrCz)} Kč${mrrSk?` <small>+ ${fmt(mrrSk)} €</small>`:''}</b><em>${paying.length} ${paying.length===1?'platící':'platících'} přes Stripe</em></div>
+      <div class="adm-m"><span>Obrat péče tento měsíc</span><b>${fmt(care)} Kč</b><em>${done.length} ${done.length===1?'dokončená služba':(done.length>=2&&done.length<=4?'dokončené služby':'dokončených služeb')}</em></div>
+    </div>
+    <div class="adm-plans"><span class="adm-chip prem">PREMIUM <b>${prem}</b></span><span class="adm-chip">START <b>${start}</b></span><span class="adm-chip off">Bez tarifu <b>${none}</b></span></div>
+    <div class="adm-bars" role="img" aria-label="Vybrané platby za tarify za posledních 6 měsíců">${bars.map((b,i)=>`<div class="adm-bar${i===bars.length-1?' cur':''}"><em>${b.v?fmt(b.v):''}</em><i style="--h:${Math.max(3,Math.round(b.v/maxB*100))}%"></i><span>${b.l}</span></div>`).join('')}</div>
+    <p class="adm-money-note">Graf: vybrané platby za tarify (faktury) za posledních 6 měsíců.</p>`;
 }
 
 /* ---- ADMIN: fronta ověření ---- */

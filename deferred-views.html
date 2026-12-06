@@ -945,13 +945,21 @@
     <div class="stat-grid" id="admStats"></div>
     <div class="dash-grid">
       <div>
-        <div class="panel">
+        <div class="panel adm-attn-panel">
+          <div class="panel-h"><b>Co potřebuje pozornost</b><span class="count" id="admAttnCount">0</span></div>
+          <div id="admAttn"></div>
+        </div>
+        <div class="panel" id="admPendPanel">
           <div class="panel-h"><b>Čekající žádosti o ověření</b><span class="count" id="admPendBadge">0</span></div>
           <div id="admPendPreview"></div>
           <button class="btn btn-ghost btn-block" style="margin-top:6px" onclick="go('admin-verify')">Zobrazit všechny žádosti</button>
         </div>
       </div>
       <div>
+        <div class="panel adm-money">
+          <div class="panel-h"><b>Peníze</b><span class="adm-money-month" id="admMoneyMonth"></span></div>
+          <div id="admMoney"></div>
+        </div>
         <div class="panel">
           <div class="panel-h"><b>Rychlé akce</b></div>
           <div class="qa">

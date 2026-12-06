@@ -3004,7 +3004,7 @@ function mapCaregiverForViewer(c, opts = {}) {
 function mapOrder(o) {
   return { oid: Number(o.oid), cid: o.cid != null ? Number(o.cid) : null, service: o.service, hours: o.hours,
     date: o.date, time: o.time, addr: o.addr, note: o.note, km: o.km || 0, status: o.status,
-    familyEmail: o.family_email, famName: o.fam_name, recurringId: o.recurring_id != null ? Number(o.recurring_id) : null };
+    familyEmail: o.family_email, famName: o.fam_name, recurringId: o.recurring_id != null ? Number(o.recurring_id) : null, createdAt: o.created_at || null };
 }
 function mapRequest(r) {
   return { id: Number(r.id), oid: r.oid != null ? Number(r.oid) : null, cid: r.cid != null ? Number(r.cid) : null,
