@@ -3110,3 +3110,31 @@ html.zv-motion .zv-rv.zv-in{opacity:1;transform:none;filter:none}
 .adm-money-note{font-size:12px;color:#7F9086;margin:10px 0 6px}
 
 @media (prefers-reduced-motion:reduce){.adm-bar i{animation:none}}
+
+/* ---------- povinné 2FA pro správce: průvodce přes celou stránku ---------- */
+.mfa-gate{position:fixed;inset:0;z-index:3500;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;padding:clamp(16px,5vh,60px) 16px;
+  background:radial-gradient(60% 50% at 50% 0%,rgba(46,140,100,.25),transparent 70%),rgba(4,14,10,.94);backdrop-filter:blur(6px)}
+.mfa-gate-card{position:relative;width:min(560px,100%);border-radius:28px;padding:clamp(26px,4vw,40px);color:#F4EFE3;
+  border:1px solid rgba(220,192,134,.35);background:linear-gradient(160deg,#16402F,#0D2A20 60%,#0A2219);box-shadow:0 40px 90px -40px rgba(0,0,0,.9);animation:zvFloatIn .5s cubic-bezier(.2,.8,.2,1) both}
+.mfa-gate-ic{width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#0D2A20;background:linear-gradient(150deg,#E2C88E,#B8924E);box-shadow:0 0 30px rgba(220,192,134,.35);margin-bottom:18px}
+.mfa-gate-card h2{font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:clamp(26px,3.4vw,34px);line-height:1.15;margin:0 0 10px;color:#F8F4EA}
+.mfa-gate-lead{font-size:15px;line-height:1.6;color:#C8D2CA;margin:0 0 22px}
+.mfa-gate-loading{padding:30px 0;color:#93A398;text-align:center}
+.mfa-gate-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.mfa-gate-steps li{display:flex;gap:14px;align-items:flex-start}
+.mfa-gate-steps .n{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Marcellus',Georgia,serif;color:#DCC086;border:1.5px solid rgba(220,192,134,.5)}
+.mfa-gate-steps b{display:block;font-size:15.5px;color:#F4EFE3;margin-top:4px}
+.mfa-gate-steps small{display:block;font-size:13.5px;line-height:1.5;color:#9FB2A6;margin-top:3px}
+.mfa-gate-qr{margin:12px 0 8px}.mfa-gate-qr img{display:block;background:#fff;padding:10px;border-radius:16px;box-shadow:0 0 0 1px rgba(220,192,134,.5)}
+.mfa-gate-form{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.mfa-gate-form .inp{flex:1 1 150px;font-size:22px;letter-spacing:.2em;text-align:center}
+.mfa-gate-err{color:#F0A58E;font-size:13.5px;min-height:18px;margin:8px 0 0}
+.mfa-gate-done .ok{display:flex;align-items:center;gap:10px;font-weight:700;color:#7FD9A6;font-size:16px}
+.mfa-gate-done p{font-size:14px;line-height:1.55;color:#C8D2CA;margin:12px 0}
+.mfa-gate-codes{list-style:none;margin:0 0 14px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-radius:16px;border:1px dashed rgba(220,192,134,.5)}
+.mfa-gate-codes code{font-size:16px;letter-spacing:1px;color:#F3E3B8}
+.mfa-gate-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.mfa-gate-check{display:flex;align-items:center;gap:10px;font-size:14.5px;margin:6px 0 16px;cursor:pointer}
+.mfa-gate-check input{width:18px;height:18px;accent-color:#C6A35C}
+.mfa-gate-out{all:unset;cursor:pointer;display:block;margin:22px auto 0;font-size:13.5px;color:#93A398;text-decoration:underline;text-underline-offset:3px}
+.mfa-gate-out:hover{color:#DCC086}

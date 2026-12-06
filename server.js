@@ -3196,6 +3196,31 @@ app.use(loadSession);
 app.use(enforceActiveSession);
 app.use(refreshSessionCookie);
 app.use(requireCsrf);
+/* Povinné dvoufázové ověření pro správce: admin bez zapnutého 2FA smí jen nastavit 2FA, přihlásit
+   a odhlásit se (/api/auth/*). Ostatní API (bootstrap s osobními údaji, doklady…) dostane 403
+   s reason 'admin_mfa_setup' a frontend ukáže povinného průvodce nastavením.
+   Nouzová pojistka: ADMIN_MFA_ENFORCE=0 v proměnných prostředí vymáhání vypne. */
+const ADMIN_MFA_ENFORCE = process.env.ADMIN_MFA_ENFORCE !== '0';
+const ADMIN_MFA_ALLOW = /^\/api\/(?:auth\/|health$|version$|presence\/ping$)/;
+const adminMfaCache = new Map(); // uid -> { ok, exp }
+async function adminHasMfa(uid) {
+  const hit = adminMfaCache.get(uid);
+  if (hit && hit.exp > Date.now()) return hit.ok;
+  let ok;
+  try { const cfg = await loadAdminTotp(uid); ok = !!(cfg && cfg.enabled && cfg.secret); }
+  catch (e) { console.warn('[auth] 2FA stav nelze ověřit:', e.message); return true; } // výpadek DB nesmí správce zamknout
+  adminMfaCache.set(uid, { ok, exp: Date.now() + (ok ? 5 * 60 * 1000 : 10 * 1000) });
+  return ok;
+}
+app.use((req, res, next) => {
+  if (!ADMIN_MFA_ENFORCE || !req.session || req.session.role !== 'admin') return next();
+  if (!req.path.startsWith('/api/') || ADMIN_MFA_ALLOW.test(req.path)) return next();
+  adminHasMfa(req.session.uid).then((ok) => {
+    if (ok) return next();
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(403).json({ error: 'Než budete pokračovat, zapněte si prosím dvoufázové ověření.', reason: 'admin_mfa_setup' });
+  }).catch(next);
+});
 app.use(['/api/family-care-team', '/api/family-care-profile', '/api/orders/:oid/care-ops', '/api/orders/:oid/care-notes', '/api/orders/:oid/care-journal', '/api/push/subscribe', '/api/push/unsubscribe'], settingsWriteLock);
 
 const ROOT = __dirname;
@@ -4947,6 +4972,7 @@ app.post('/api/auth/2fa/enable', requireRole('admin'), rateLimit('2fa-enable', R
   if (step == null) return res.status(400).json({ error: 'Kód nesouhlasí. Zkontrolujte čas v telefonu a zkuste aktuální kód.' });
   const codes = generateBackupCodes();
   await saveAdminTotp(req.session.uid, { enabled: true, secret: cfg.pendingSecret, lastStep: step, backupHashes: codes.map(hashBackupCode), enabledAt: new Date().toISOString() });
+  adminMfaCache.delete(req.session.uid);
   fireAudit('auth.2fa_enable', { req, actor: { id: req.session.uid, email: req.session.email, role: req.session.role }, targetType: 'user', targetId: req.session.uid, status: 'success' });
   res.setHeader('Cache-Control', 'no-store');
   res.json({ ok: true, backupCodes: codes });
@@ -4970,6 +4996,7 @@ app.post('/api/auth/2fa/disable', requireRole('admin'), rateLimit('2fa-disable',
   const result = await consumeAdminSecondFactor(user.id, cfg, req.body && req.body.code);
   if (!result.ok) return res.status(400).json({ error: 'Kód není správný.' });
   await restDelete(T.settings, `key=eq.${encodeURIComponent(ADMIN_TOTP_PREFIX + user.id)}`);
+  adminMfaCache.delete(user.id);
   fireAudit('auth.2fa_disable', { req, actor: { id: user.id, email: user.email, role: user.role }, targetType: 'user', targetId: user.id, status: 'success' });
   res.json({ ok: true });
 }));

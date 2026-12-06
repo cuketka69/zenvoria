@@ -26,15 +26,21 @@ const step = (m) => console.log('✓', m);
   let r = await a.req('/auth/login', { method: 'POST', body: { email: 'admin@test.local', password: 'Heslo123' } });
   assert.equal(r.status, 200); assert.ok(r.data.user, 'session hned'); step('admin bez 2FA se přihlásí rovnou');
   r = await a.req('/auth/2fa'); assert.equal(r.data.enabled, false); step('stav 2FA: vypnuto');
+  // povinné 2FA: bez něj admin nedostane data ani admin API
+  r = await a.req('/bootstrap'); assert.equal(r.status, 403); assert.equal(r.data.reason, 'admin_mfa_setup'); step('admin bez 2FA: bootstrap → 403 admin_mfa_setup');
+  r = await a.req('/admin/caregivers/notify-upsell', { method: 'POST', body: { ids: [] } }); assert.equal(r.status, 403); assert.equal(r.data.reason, 'admin_mfa_setup'); step('admin bez 2FA: admin akce zablokovaná');
+  r = await a.req('/auth/me'); assert.equal(r.status, 200); step('/auth/me a /auth/2fa zůstávají dostupné');
   // rodina nesmí na 2FA endpointy
   const f = new Client(); await f.req('/auth/login', { method: 'POST', body: { email: 'fam@test.local', password: 'Heslo123' } });
   r = await f.req('/auth/2fa/setup', { method: 'POST' }); assert.equal(r.status, 403); step('rodina nemá přístup k nastavení 2FA');
+  r = await f.req('/bootstrap'); assert.equal(r.status, 200); step('rodiny se povinné 2FA netýká');
   // 2) zapnutí
   r = await a.req('/auth/2fa/setup', { method: 'POST' }); assert.equal(r.status, 200); assert.match(r.data.qr, /^data:image\/png;base64,/); assert.match(r.data.otpauth, /^otpauth:\/\/totp\/ZENVORIA/);
   const secret = r.data.secret.replace(/\s/g, ''); step('setup vrací QR a klíč');
   r = await a.req('/auth/2fa/enable', { method: 'POST', body: { code: '000000' } }); assert.equal(r.status, 400); step('špatný kód 2FA nezapne');
   r = await a.req('/auth/2fa/enable', { method: 'POST', body: { code: totp(secret) } }); assert.equal(r.status, 200); assert.equal(r.data.backupCodes.length, 10);
   const backup = r.data.backupCodes; step('2FA zapnuto, 10 záložních kódů');
+  r = await a.req('/bootstrap'); assert.equal(r.status, 200, JSON.stringify(r.data)); step('po zapnutí 2FA bootstrap funguje hned (bez nového přihlášení)');
   // 3) přihlášení: heslo → mfaRequired, bez session cookie
   const b = new Client();
   r = await b.req('/auth/login', { method: 'POST', body: { email: 'admin@test.local', password: 'Heslo123' } });
@@ -70,6 +76,7 @@ const step = (m) => console.log('✓', m);
   // 8) vypnutí: špatné heslo, pak správně se záložním kódem
   r = await b.req('/auth/2fa/disable', { method: 'POST', body: { password: 'spatne', code: backup[2] } }); assert.equal(r.status, 401); step('vypnutí se špatným heslem odmítnuto');
   r = await b.req('/auth/2fa/disable', { method: 'POST', body: { password: 'Heslo123', code: backup[2] } }); assert.equal(r.status, 200);
+  r = await b.req('/bootstrap'); assert.equal(r.status, 403); assert.equal(r.data.reason, 'admin_mfa_setup'); step('po vypnutí 2FA je admin znovu jen u průvodce');
   const k = new Client(); r = await k.req('/auth/login', { method: 'POST', body: { email: 'admin@test.local', password: 'Heslo123' } }); assert.ok(r.data.user && !r.data.mfaRequired); step('po vypnutí se admin přihlásí jen heslem');
   console.log('\nVŠECHNY TESTY PROŠLY');
 })().catch((e) => { console.error('✗ TEST SELHAL:', e); process.exit(1); });

@@ -9079,6 +9079,8 @@ async function api(path,opts){
       if(data.reason)err.reason=data.reason;
       if(data.codeSent!=null)err.codeSent=data.codeSent;
     }
+    // správce bez dvoufázového ověření — server pustí jen nastavení 2FA
+    if(err.reason==='admin_mfa_setup')showAdminMfaGate();
     throw err;
   }
   return data;
@@ -9310,6 +9312,60 @@ function showBackupCodes(codes,first){
   document.getElementById('mfaCopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Kódy zkopírovány.','success');}catch(e){toast('Kopírování se nezdařilo — opište si je prosím.','declined');}};
   document.getElementById('mfaDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='zenvoria-zalozni-kody.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
   renderAdminMfaNotice();
+}
+/* Povinné 2FA pro správce: průvodce přes celou stránku (nejde zavřít, jen dokončit nebo se odhlásit) */
+function showAdminMfaGate(){
+  if(document.getElementById('mfaGate'))return;
+  const g=document.createElement('div');g.id='mfaGate';g.className='mfa-gate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.setAttribute('aria-labelledby','mfaGateTitle');
+  g.innerHTML=`<div class="mfa-gate-card">
+    <div class="mfa-gate-ic" aria-hidden="true">${lockSVG(30)}</div>
+    <h2 id="mfaGateTitle">Zapněte si dvoufázové ověření</h2>
+    <p class="mfa-gate-lead">Účet správce má přístup k dokladům totožnosti a osobním údajům všech uživatelů. Proto je u něj dvoufázové ověření povinné. Zabere to asi dvě minuty.</p>
+    <div id="mfaGateBody"><div class="mfa-gate-loading">Připravuji QR kód…</div></div>
+    <button type="button" class="mfa-gate-out" onclick="logout()">Odhlásit se</button>
+  </div>`;
+  document.body.appendChild(g);document.body.style.overflow='hidden';
+  mfaGateSetup();
+}
+async function mfaGateSetup(){
+  const body=document.getElementById('mfaGateBody');if(!body)return;
+  try{
+    const r=await api('/auth/2fa/setup',{method:'POST'});
+    body.innerHTML=`<ol class="mfa-gate-steps">
+      <li><span class="n">1</span><div><b>Nainstalujte si ověřovací aplikaci</b><small>Například Google Authenticator nebo Microsoft Authenticator (zdarma v App Store i Google Play).</small></div></li>
+      <li><span class="n">2</span><div><b>Naskenujte QR kód</b><small>V aplikaci zvolte „Přidat účet“ a namiřte fotoaparát na kód.</small>
+        <div class="mfa-gate-qr"><img src="${r.qr}" alt="QR kód pro ověřovací aplikaci" width="190" height="190"></div>
+        <small>Nejde naskenovat? Zadejte ručně klíč: <code class="mfa-secret">${esc(r.secret)}</code></small></div></li>
+      <li><span class="n">3</span><div><b>Opište 6místný kód z aplikace</b>
+        <form class="mfa-gate-form" onsubmit="return mfaGateConfirm(event)"><input class="inp" id="mfaGateCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" aria-label="Kód z aplikace"><button class="btn btn-gold" type="submit">Potvrdit a zapnout</button></form>
+        <p class="mfa-gate-err" id="mfaGateErr" role="alert"></p></div></li>
+    </ol>`;
+    setTimeout(()=>{const i=document.getElementById('mfaGateCode');if(i)i.focus();},60);
+  }catch(e){
+    if(/zapnuté/.test(e.message||'')){location.reload();return;}
+    body.innerHTML=`<p class="mfa-gate-err">${esc(e.message||'Nastavení se nepodařilo načíst.')}</p><button class="btn btn-gold" type="button" onclick="mfaGateSetup()">Zkusit znovu</button>`;
+  }
+}
+async function mfaGateConfirm(e){
+  e.preventDefault();
+  const inp=document.getElementById('mfaGateCode'),err=document.getElementById('mfaGateErr'),btn=e.target.querySelector('button');
+  const code=(inp.value||'').replace(/\s/g,'');
+  if(!/^\d{6}$/.test(code)){err.textContent='Zadejte 6místný kód z aplikace.';inp.focus();return false;}
+  btn.disabled=true;err.textContent='';
+  try{
+    const r=await api('/auth/2fa/enable',{method:'POST',body:{code}});
+    const txt='ZENVORIA — záložní kódy pro dvoufázové ověření ('+auth.email+')\n'+new Date().toLocaleString('cs-CZ')+'\nKaždý kód lze použít jen jednou.\n\n'+r.backupCodes.join('\n')+'\n';
+    document.getElementById('mfaGateBody').innerHTML=`<div class="mfa-gate-done"><span class="ok">${checkCircleSVG(22)} Dvoufázové ověření je zapnuté</span>
+      <p>Uložte si <b>záložní kódy</b>. Když ztratíte telefon, přihlásíte se jedním z nich. Znovu už je neuvidíte.</p>
+      <ul class="mfa-gate-codes">${r.backupCodes.map(c=>`<li><code>${esc(c)}</code></li>`).join('')}</ul>
+      <div class="mfa-gate-actions"><button class="btn btn-ghost" type="button" id="mfaGateCopy">Kopírovat</button><button class="btn btn-ghost" type="button" id="mfaGateDl">Stáhnout .txt</button></div>
+      <label class="mfa-gate-check"><input type="checkbox" id="mfaGateSaved"> Kódy mám bezpečně uložené</label>
+      <button class="btn btn-gold btn-block" type="button" id="mfaGateGo" disabled onclick="location.reload()">Pokračovat do administrace</button></div>`;
+    document.getElementById('mfaGateCopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Kódy zkopírovány.','success');}catch(x){toast('Kopírování se nezdařilo — opište si je prosím.','declined');}};
+    document.getElementById('mfaGateDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='zenvoria-zalozni-kody.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
+    document.getElementById('mfaGateSaved').onchange=ev=>{document.getElementById('mfaGateGo').disabled=!ev.target.checked;};
+  }catch(ex){btn.disabled=false;err.textContent=ex.message||'Kód nesouhlasí.';inp.select();}
+  return false;
 }
 /* banner na přehledu správce, dokud 2FA není zapnuté */
 async function renderAdminMfaNotice(){

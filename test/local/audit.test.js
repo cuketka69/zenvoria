@@ -35,7 +35,7 @@ const ok = (m) => console.log('✓', m);
   ]);
   await post('zenvoria_orders', [{ id: 1, oid: 501, cid: 11, family_email: 'fam@t.cz', fam_name: 'Marie Rodina', status: 'pending', date: future, time: '10:00', hours: 2, service: 'osobni' }]);
   await post('zenvoria_requests', [{ id: 77, oid: 501, cid: 11, fam: 'Marie Rodina', init: 'MR', service: 'osobni', date: future, time: '10:00', hours: 2 }]);
-  const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: BASE, RESEND_API_KEY: '' };
+  const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: BASE, RESEND_API_KEY: '', ADMIN_MFA_ENFORCE: '0' }; // tady se testuje audit, ne povinné 2FA
   const srv = spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] }); procs.push(srv);
   let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
   for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
