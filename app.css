@@ -3032,3 +3032,25 @@ html.zv-motion .zv-rv.zv-in{opacity:1;transform:none;filter:none}
 @media (max-width:900px){
   .stat-grid .stat:nth-child(n){padding:16px 16px 18px;border:1px solid rgba(220,192,134,.18)}
 }
+
+/* =====================================================================
+   v7.1 — záhlaví přehledů jako úvodní karta (rodina, pečovatelka, admin)
+   ===================================================================== */
+.dash-head{position:relative;isolation:isolate;overflow:hidden;border-radius:28px;margin:clamp(20px,3vw,34px) 0 22px;
+  padding:clamp(26px,3.6vw,46px) clamp(22px,3.6vw,46px);border:1px solid transparent;
+  background:radial-gradient(70% 140% at 0% 0%,rgba(220,192,134,.16),transparent 55%) padding-box,
+             radial-gradient(60% 140% at 100% 100%,rgba(46,140,100,.32),transparent 60%) padding-box,
+             linear-gradient(150deg,#174332 0%,#0E2D21 55%,#0A2219 100%) padding-box,
+             conic-gradient(from var(--zv-ang,0deg),rgba(220,192,134,.28) 0deg,rgba(220,192,134,.28) 250deg,#F3E3B8 300deg,rgba(220,192,134,.28) 350deg) border-box;
+  animation:zvBorderSpin 9s linear infinite;
+  box-shadow:0 30px 70px -40px rgba(0,0,0,.8)}
+/* zlatý okraj, po kterém obíhá světlo (přechod na pozadí karty, bez masek) */
+@property --zv-ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes zvBorderSpin{to{--zv-ang:360deg}}
+/* vodoznak loga + občasný odlesk */
+.dash-head::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:url(/logo.webp) no-repeat right clamp(-60px,-3vw,-20px) center/clamp(180px,22vw,300px);opacity:.08}
+.dash-head>*{position:relative;z-index:1}
+.dash-head h1{text-shadow:none}
+@media (max-width:700px){.dash-head{border-radius:22px}.dash-head::before{background-size:150px}}
+@media (prefers-reduced-motion:reduce){.dash-head{animation:none}}
