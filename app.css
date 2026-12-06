@@ -2988,7 +2988,7 @@ html.zv-motion .zv-rv.zv-in{opacity:1;transform:none;filter:none}
 /* záhlaví přehledu: jemná záře a pozlacený prstenec kolem fotky */
 .dash-head{position:relative;isolation:isolate}
 .dash-head::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
-  background:radial-gradient(28% 55% at 14% 55%,rgba(220,192,134,.13),transparent 100%),radial-gradient(30% 60% at 82% 45%,rgba(46,140,100,.18),transparent 100%)}
+  background:radial-gradient(15% 42% at 18% 50%,rgba(220,192,134,.12),transparent 100%),radial-gradient(17% 42% at 80% 50%,rgba(46,140,100,.16),transparent 100%)}
 .dash-head .ava{position:relative}
 .dash-head .ava::after{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;
   background:conic-gradient(from 0deg,#DCC086,rgba(220,192,134,0) 35%,#F3E3B8 60%,rgba(220,192,134,0) 85%,#DCC086);
@@ -3027,7 +3027,7 @@ html.zv-motion .zv-rv.zv-in{opacity:1;transform:none;filter:none}
 /* záhlaví ostatních stránek aplikace */
 .view .page-head{position:relative;isolation:isolate}
 .view .page-head::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
-  background:radial-gradient(30% 60% at 16% 55%,rgba(46,140,100,.16),transparent 100%)}
+  background:radial-gradient(14% 40% at 16% 50%,rgba(46,140,100,.14),transparent 100%)}
 @media (prefers-reduced-motion:reduce){.dash-head .ava::after{animation:none}}
 @media (max-width:900px){
   .stat-grid .stat:nth-child(n){padding:16px 16px 18px;border:1px solid rgba(220,192,134,.18)}
