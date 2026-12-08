@@ -3166,3 +3166,34 @@ html.zv-motion .zv-rv.zv-in{opacity:1;transform:none;filter:none}
 @media (max-width:560px){.vfx-opts{grid-template-columns:1fr}}
 .verify-banner .vb-fix{margin:8px 0 0;padding-left:18px;display:grid;gap:4px}
 .verify-banner .vb-fix li{line-height:1.45}
+
+/* ===== Pečovatelky vs. pomocnice (bez certifikátu) ===== */
+.chip.badge-helper{background:rgba(120,170,200,.14);border:1px solid rgba(120,170,200,.45);color:#9CC7DE;font-weight:600}
+/* přepínač ve vyhledávání */
+.kind-tabs{display:inline-grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;margin:4px 0 16px;border-radius:18px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(198,163,92,.28)}
+.kind-tab{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 18px;border-radius:13px;border:0;cursor:pointer;
+  background:transparent;color:#D5DCD3;text-align:left;transition:background .2s,color .2s,box-shadow .2s}
+.kind-tab b{font-size:15px;font-weight:700}
+.kind-tab span{font-size:12px;opacity:.72}
+.kind-tab:hover{background:rgba(198,163,92,.1)}
+.kind-tab.on{background:var(--brass,#C6A35C);color:#0D2A20;box-shadow:0 8px 22px -12px rgba(198,163,92,.8)}
+.kind-tab.on span{opacity:.8}
+@media (max-width:560px){.kind-tabs{display:grid;width:100%}.kind-tab{padding:9px 12px}.kind-tab span{font-size:11px}}
+/* volba ve formuláři ověření */
+.vf-kind{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}
+.vf-kind-opt{position:relative;display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 14px 14px 42px;border-radius:14px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:inherit;font:inherit;transition:border-color .18s,background .18s}
+.vf-kind-opt b{font-size:15px}
+.vf-kind-opt span:not(.vf-kind-dot){font-size:13px;color:var(--muted);line-height:1.45}
+.vf-kind-dot{position:absolute;left:14px;top:16px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--gold)}
+.vf-kind-opt.on{border-color:var(--gold);background:rgba(201,162,51,.12);box-shadow:0 0 0 1px var(--gold) inset}
+.vf-kind-opt.on .vf-kind-dot{background:radial-gradient(circle,var(--gold) 0 45%,transparent 50%)}
+.vf-kind-opt:disabled{opacity:.6;cursor:not-allowed}
+.vf-kind-note{margin:10px 0 0;font-size:13px;color:var(--muted);padding:10px 12px;border-left:3px solid var(--gold);background:rgba(201,162,51,.07);border-radius:6px}
+#vfCertSection[hidden]{display:none}
+@media (max-width:560px){.vf-kind{grid-template-columns:1fr}}
+/* registrace + profil */
+.reg-cg-hint{margin:10px 0 4px;font-size:13px;line-height:1.5;color:var(--muted);padding:10px 12px;border-radius:10px;border:1px dashed rgba(201,162,51,.45)}
+.cp-helper-note{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.cp-helper-note a{color:var(--gold)}

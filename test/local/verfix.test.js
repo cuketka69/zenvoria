@@ -5,7 +5,7 @@ const fs = require('fs'), os = require('os');
 const path = require('path'), assert = require('assert/strict');
 const root = process.argv[2] || path.resolve(__dirname, '..', '..'), here = __dirname;
 const procs = []; const kill = () => procs.forEach((p) => { try { p.kill(); } catch {} }); process.on('exit', kill);
-const DB = 'http://127.0.0.1:54321/rest/v1/', BASE = 'http://localhost:3100';
+const DB = 'http://127.0.0.1:54329/rest/v1/', BASE = 'http://localhost:3100';
 const post = (t, body) => fetch(DB + t, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) });
 // zachytávač e-mailů: server místo Resend API zapíše e-mail do souboru
 const mailLog = path.join(os.tmpdir(), `zv-verfix-mail-${process.pid}.jsonl`);
@@ -25,7 +25,7 @@ class Client {
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
-  procs.push(spawn(process.execPath, [path.join(here, 'fake_postgrest.js'), root, '54321'], { stdio: 'ignore' }));
+  procs.push(spawn(process.execPath, [path.join(here, 'fake_postgrest.js'), root, '54329'], { stdio: 'ignore' }));
   for (let i = 0; i < 50; i++) { try { await fetch(DB + 'zenvoria_users'); break; } catch { await wait(100); } }
   const hash = require(path.join(root, 'node_modules/bcryptjs')).hashSync('Heslo123', 8);
   await post('zenvoria_users', [
@@ -34,7 +34,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     { id: 'uF', email: 'fam@t.cz', password_hash: hash, name: 'Rodina Nová', role: 'family', status: 'active', email_verified: true },
   ]);
   await post('zenvoria_verifications', [{ id: 7, email: 'cg@t.cz', name: 'Eva Pečovatelka', loc: 'Brno', rate: 200, exp: 3, status: 'submitted', date: '2026-11-18', files: {} }]);
-  const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: BASE, RESEND_API_KEY: 're_test', MAIL_ENABLED: '1', NODE_OPTIONS: `--require ${hook}` };
+  const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: BASE, RESEND_API_KEY: 're_test', MAIL_ENABLED: '1', NODE_OPTIONS: `--require ${hook}` };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
   for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await wait(200); }
   try {

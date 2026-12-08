@@ -1,7 +1,7 @@
 // Minimální napodobenina Supabase PostgREST v paměti — jen pro lokální test 2FA toku.
 const http = require('http');
 const bcrypt = require(require('path').join(process.argv[2], 'node_modules/bcryptjs'));
-const port = Number(process.argv[3] || 54321);
+const port = Number(process.argv[3] || 54329);
 const db = {
   zenvoria_users: [
     { id: 'u-admin', email: 'admin@test.local', password_hash: bcrypt.hashSync('Heslo123', 8), name: 'Test Admin', role: 'admin', status: 'active', email_verified: true, init: 'TA', public_id: 'p1' },

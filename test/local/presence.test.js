@@ -2,10 +2,10 @@ const { spawn } = require('child_process');
 const path = require('path');
 const root = process.argv[2] || require('path').resolve(__dirname, '..', '..'), here = __dirname;
 const procs = []; const kill = () => procs.forEach((p) => { try { p.kill(); } catch {} }); process.on('exit', kill);
-procs.push(spawn(process.execPath, [path.join(here, 'fake_postgrest.js'), root, '54321'], { stdio: 'ignore' }));
-const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: 'http://localhost:3100', RESEND_API_KEY: '' };
+procs.push(spawn(process.execPath, [path.join(here, 'fake_postgrest.js'), root, '54329'], { stdio: 'ignore' }));
+const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: 'http://localhost:3100', RESEND_API_KEY: '' };
 procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
-const setSeen = (iso) => fetch('http://127.0.0.1:54321/rest/v1/zenvoria_users?id=eq.u-cg', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ last_seen: iso }) });
+const setSeen = (iso) => fetch('http://127.0.0.1:54329/rest/v1/zenvoria_users?id=eq.u-cg', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ last_seen: iso }) });
 const get = async () => (await fetch('http://localhost:3100/api/presence/caregiver/1')).json();
 (async () => {
   for (let i = 0; i < 100; i++) { try { if ((await fetch('http://localhost:3100/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }

@@ -383,6 +383,19 @@
     <div class="profile-grid">
       <div class="pcard" id="cgVerifySubmitted" style="display:none"></div>
       <form class="pcard" id="cgVerifyForm" novalidate onsubmit="return submitVerify(event)">
+        <h3>Jak chcete pomáhat?</h3>
+        <div class="vf-kind" role="radiogroup" aria-label="Jak chcete pomáhat">
+          <button type="button" class="vf-kind-opt on" id="vfKindCaregiver" role="radio" aria-checked="true" onclick="setVerifyKind('caregiver')">
+            <span class="vf-kind-dot" aria-hidden="true"></span>
+            <b>Pečovatelka</b><span>Mám certifikát nebo kurz. Můžu nabízet všechny služby včetně odborné péče.</span>
+          </button>
+          <button type="button" class="vf-kind-opt" id="vfKindHelper" role="radio" aria-checked="false" onclick="setVerifyKind('helper')">
+            <span class="vf-kind-dot" aria-hidden="true"></span>
+            <b>Pomocnice</b><span>Nemám certifikát. Chci pomáhat s domácností, nákupy, povídáním a doprovodem k lékaři.</span>
+          </button>
+        </div>
+        <p class="vf-kind-note" id="vfKindNote" hidden>Jako pomocnice doložíte jen doklad totožnosti a selfie. Certifikát můžete kdykoli doplnit později a pak nabízet i odbornou péči.</p>
+        <div class="pdiv"></div>
         <h3>Základní údaje</h3>
         <div class="grid2" style="margin-top:6px">
           <div><label class="lbl">Jméno a příjmení</label><input class="inp" id="vfName" placeholder="Jana Nováková"></div>
@@ -425,6 +438,7 @@
             <input type="file" accept="image/*" id="vfSelfie" hidden onchange="onVerifySelfie(event)">
           </label>
         </div>
+        <div id="vfCertSection">
         <div class="pdiv"></div>
         <h3>Osvědčení / certifikace</h3>
         <div class="grid2" style="margin-top:6px">
@@ -444,6 +458,7 @@
         </div>
         <div id="vfExtraCerts" style="margin-top:14px"></div>
         <button type="button" class="btn btn-ghost" style="margin-top:14px" onclick="addVerifyExtraCertification()">Přidat další osvědčení</button>
+        </div>
         <div class="pdiv" style="margin:18px 0"></div>
         <h3 style="margin-bottom:6px">Nabízené služby</h3>
         <div class="cg-serv-head">
@@ -785,9 +800,10 @@
         </div>
         <div class="role-opt" id="role-caregiver" role="radio" tabindex="0" aria-checked="false" onclick="pickRole('caregiver')">
           <div class="ro-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.4" stroke="#C9A233" stroke-width="1.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" stroke="#C9A233" stroke-width="1.5" stroke-linecap="round"/></svg></div>
-          <b>Pečovatelka</b><span>Nabízím péči</span>
+          <b>Pečovatelka / pomocnice</b><span>Nabízím péči nebo pomoc</span>
         </div>
       </div>
+      <p class="reg-cg-hint" id="regCgHint" hidden><b>S certifikátem</b> budete pečovatelka a můžete nabízet i odbornou péči. <b>Bez certifikátu</b> se můžete zaregistrovat jako pomocnice: úklid, nákupy, povídání a doprovod k lékaři. Než začnete služby nabízet, doložíte po registraci doklad totožnosti.</p>
 
       <div class="auth-field" id="rf-name">
         <label class="lbl" for="regName">Jméno a příjmení</label>

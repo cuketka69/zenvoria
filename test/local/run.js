@@ -4,7 +4,7 @@
  * Lokální regresní testy ZENVORIA — spouští skutečný server.js proti napodobené
  * databázi (fake_postgrest.js, PostgREST v paměti). Nepotřebuje Supabase ani síť,
  * nic neposílá na ostrý web. Každá sada si pustí vlastní server na portu 3100
- * a databázi na 54321, takže běží jedna po druhé.
+ * a databázi na 54329, takže běží jedna po druhé.
  *
  *   npm run test:local            # všechny sady
  *   node test/local/run.js city   # jen sady, jejichž název obsahuje „city“

@@ -3,7 +3,7 @@ const path = require('path'), assert = require('assert/strict');
 const root = process.argv[2] || require('path').resolve(__dirname, '..', '..');
 const FAKE = path.join(__dirname, 'fake_postgrest.js');
 const procs = []; const kill = () => procs.forEach((p) => { try { p.kill(); } catch {} }); process.on('exit', kill);
-const DB = 'http://127.0.0.1:54321/rest/v1/', BASE = 'http://localhost:3100';
+const DB = 'http://127.0.0.1:54329/rest/v1/', BASE = 'http://localhost:3100';
 const post = (t, body) => fetch(DB + t, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) });
 class Client {
   constructor() { this.jar = {}; }
@@ -16,14 +16,14 @@ class Client {
   }
 }
 (async () => {
-  procs.push(spawn(process.execPath, [FAKE, root, '54321'], { stdio: 'ignore' }));
+  procs.push(spawn(process.execPath, [FAKE, root, '54329'], { stdio: 'ignore' }));
   for (let i = 0; i < 50; i++) { try { await fetch(DB + 'zenvoria_users'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
   const bcrypt = require(path.join(root, 'node_modules/bcryptjs')); const hash = bcrypt.hashSync('Heslo123', 8);
   const fam = Array.from({ length: 5 }, (_, i) => ({ id: 'm' + i, email: `m${i}@t.cz`, password_hash: hash, name: 'Člen ' + i + ' X', role: 'family', status: 'active', email_verified: true }));
   await post('zenvoria_users', [{ id: 'uF', email: 'fam@t.cz', password_hash: hash, name: 'Marie Rodina', role: 'family', status: 'active', email_verified: true }, ...fam]);
   await post('zenvoria_orders', [{ id: 1, oid: 901, cid: 11, family_email: 'fam@t.cz', status: 'confirmed', date: '2026-12-01', time: '10:00', hours: 2 }]);
   await post('zenvoria_caregivers', [{ id: 11, user_id: 'uC', name: 'Jana' }]);
-  const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'x-secret-123456789', APP_URL: BASE, RESEND_API_KEY: '' };
+  const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'x-secret-123456789', APP_URL: BASE, RESEND_API_KEY: '' };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
   for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
   try {

@@ -3049,6 +3049,9 @@ function mapRequest(r) {
     recurringId: r.recurring_id != null ? Number(r.recurring_id) : null };
 }
 const VERIFY_CERTS_MARKER = '[[CERTS]]';
+/* Pomocnice = ověřená identita bez certifikátu (v DB caregivers.cert = false). Smí nabízet jen služby,
+   na které certifikát potřeba není; doložením osvědčení se z ní stane pečovatelka (cert = true). */
+const HELPER_SERVICES = new Set(['pomoc', 'nakupy', 'spolecnost', 'lekar']);
 function decodeVerificationNote(note) {
   const raw = String(note || '');
   const idx = raw.indexOf(VERIFY_CERTS_MARKER);
@@ -3065,6 +3068,7 @@ function mapVerification(v) {
     phone: v.phone, docType: v.doc_type, docNum: v.doc_num, idFront: v.id_front, idBack: v.id_back, selfie: v.selfie,
     services: v.services || [], cert: v.cert, issuer: v.issuer, validUntil: v.valid_until, fileName: v.file_name,
     refs: v.refs, note: parsed.note, certifications: parsed.certifications, birthDate: parsed.meta.birthDate || null,
+    kind: parsed.meta.kind === 'helper' ? 'helper' : 'caregiver',
     bio: v.bio, status: v.status, date: v.date, reason: v.reason };
 }
 
@@ -3474,6 +3478,10 @@ app.post('/api/presence/chat', requireAuth, h(async (req, res) => {
 // zbytek appky (deferred-views.html, app.js) čeká na další fázi lokalizace (viz plán SK verze);
 // jde o doslovná nahrazení celých frází v rámci index.html, ne o obecnou i18n vrstvu
 const HOME_SK_TRANSLATIONS = [
+  // pečovatelky vs. pomocnice (bez certifikátu)
+  ['<b>Pečovatelky</b><span>s certifikátem, i odborná péče</span>', '<b>Opatrovateľky</b><span>s certifikátom, aj odborná starostlivosť</span>'],
+  ['<b>Pomocnice</b><span>úklid, nákupy, povídání, doprovod</span>', '<b>Pomocníčky</b><span>upratovanie, nákupy, rozhovor, sprievod</span>'],
+  ['aria-label="Koho hledáte"', 'aria-label="Koho hľadáte"'],
   // úvod: ukázka aplikace v telefonu
   ['<span class="zv-eyebrow">Aplikace ZENVORIA</span>', '<span class="zv-eyebrow">Aplikácia ZENVORIA</span>'],
   ['<h2 id="zvAppTitle" class="zv-sec-title">Takhle vypadá péče v mobilu</h2>', '<h2 id="zvAppTitle" class="zv-sec-title">Takto vyzerá starostlivosť v mobile</h2>'],
@@ -3728,6 +3736,14 @@ let INDEX_HTML_SK = buildIndexHtml('app.css', 'app.sk.js', 'sk');
 // slovenský překlad dílčích view bloků z deferred-views.html — zatím přihlášení/registrace
 // (view-login, view-register); zbytek (dashboardy, chat, admin…) čeká na další fázi lokalizace
 const DEFERRED_SK_TRANSLATIONS = [
+  // pečovatelky vs. pomocnice (bez certifikátu)
+  ['<h3>Jak chcete pomáhat?</h3>', '<h3>Ako chcete pomáhať?</h3>'],
+  ['aria-label="Jak chcete pomáhat"', 'aria-label="Ako chcete pomáhať"'],
+  ['<b>Pečovatelka</b><span>Mám certifikát nebo kurz. Můžu nabízet všechny služby včetně odborné péče.</span>', '<b>Opatrovateľka</b><span>Mám certifikát alebo kurz. Môžem ponúkať všetky služby vrátane odbornej starostlivosti.</span>'],
+  ['<b>Pomocnice</b><span>Nemám certifikát. Chci pomáhat s domácností, nákupy, povídáním a doprovodem k lékaři.</span>', '<b>Pomocníčka</b><span>Nemám certifikát. Chcem pomáhať s domácnosťou, nákupmi, rozhovorom a sprievodom k lekárovi.</span>'],
+  ['Jako pomocnice doložíte jen doklad totožnosti a selfie. Certifikát můžete kdykoli doplnit později a pak nabízet i odbornou péči.', 'Ako pomocníčka doložíte len doklad totožnosti a selfie. Certifikát môžete kedykoľvek doplniť neskôr a potom ponúkať aj odbornú starostlivosť.'],
+  ['<b>Pečovatelka / pomocnice</b><span>Nabízím péči nebo pomoc</span>', '<b>Opatrovateľka / pomocníčka</b><span>Ponúkam starostlivosť alebo pomoc</span>'],
+  ['<b>S certifikátem</b> budete pečovatelka a můžete nabízet i odbornou péči. <b>Bez certifikátu</b> se můžete zaregistrovat jako pomocnice: úklid, nákupy, povídání a doprovod k lékaři. Než začnete služby nabízet, doložíte po registraci doklad totožnosti.', '<b>S certifikátom</b> budete opatrovateľka a môžete ponúkať aj odbornú starostlivosť. <b>Bez certifikátu</b> sa môžete zaregistrovať ako pomocníčka: upratovanie, nákupy, rozhovor a sprievod k lekárovi. Skôr než začnete služby ponúkať, doložíte po registrácii doklad totožnosti.'],
   // view-login
   ['„Péče s lidskostí — pro klid vašich blízkých."', '„Starostlivosť s ľudskosťou — pre pokoj vašich blízkych."'],
   ['Ověřené pečovatelky, kterým můžete věřit.', 'Overené opatrovateľky, ktorým môžete veriť.'],
@@ -4028,6 +4044,18 @@ let DEFERRED_VIEWS_HTML_SK = buildDeferredViewsHtml('sk');
 // stejná technika jako u HTML view: doslovná nahrazení frází v celém zdrojovém textu app.js,
 // výstup se uloží jako samostatný soubor app.sk.js/app.sk.min.js a slouží se ho jen na zenvoria.sk
 const JS_SK_TRANSLATIONS = [
+  // pečovatelky vs. pomocnice (bez certifikátu)
+  ['title="Ověřená identita, bez certifikátu – nabízí pomoc v domácnosti, nákupy, společnost a doprovod">Pomocnice</span>', 'title="Overená identita, bez certifikátu – ponúka pomoc v domácnosti, nákupy, spoločnosť a sprievod">Pomocníčka</span>'],
+  ["'Pomocnice s ověřenou totožností – pomoc v domácnosti, nákupy, společnost a doprovod k lékaři.':'Najděte ověřenou pečovatelku ve svém okolí.'", "'Pomocníčky s overenou totožnosťou – pomoc v domácnosti, nákupy, spoločnosť a sprievod k lekárovi.':'Nájdite overenú opatrovateľku vo svojom okolí.'"],
+  ["'Hledat pomocnici':'Hledat pečovatelku'", "'Hľadať pomocníčku':'Hľadať opatrovateľku'"],
+  ["(n>=1&&n<=4?'pomocnice':'pomocnic')", "(n===1?'pomocníčka':(n>=2&&n<=4?'pomocníčky':'pomocníčok'))"],
+  ["'Zatím tu není žádná pomocnice, která by odpovídala filtru. Zkuste pečovatelky – nabízejí i pomoc v domácnosti a nákupy.'", "'Zatiaľ tu nie je žiadna pomocníčka, ktorá by zodpovedala filtru. Skúste opatrovateľky – ponúkajú aj pomoc v domácnosti a nákupy.'"],
+  ["'Odeslat k ověření totožnosti'", "'Odoslať na overenie totožnosti'"],
+  ["'Uveďte alespoň jedno osvědčení nebo kurz. Pokud certifikát nemáte, zvolte nahoře „Pomocnice“.'", "'Uveďte aspoň jedno osvedčenie alebo kurz. Ak certifikát nemáte, zvoľte hore „Pomocníčka“.'"],
+  ["'Bez certifikátu můžete nabízet jen pomoc v domácnosti, nákupy, společnost a doprovod k lékaři.'", "'Bez certifikátu môžete ponúkať len pomoc v domácnosti, nákupy, spoločnosť a sprievod k lekárovi.'"],
+  ['Jako pomocnice můžete nabízet pomoc v domácnosti, nákupy, společnost a doprovod k lékaři. Pro odbornou péči', 'Ako pomocníčka môžete ponúkať pomoc v domácnosti, nákupy, spoločnosť a sprievod k lekárovi. Pre odbornú starostlivosť'],
+  ['>doplňte osvědčení</a>', '>doplňte osvedčenie</a>'],
+  ["t:'Jste ověřená pomocnice',s:'Váš profil vidí rodiny v záložce Pomocnice. Když doplníte osvědčení níže, stanete se pečovatelkou a můžete nabízet i odbornou péči.'", "t:'Ste overená pomocníčka',s:'Váš profil vidia rodiny v záložke Pomocníčky. Keď doplníte osvedčenie nižšie, stanete sa opatrovateľkou a môžete ponúkať aj odbornú starostlivosť.'"],
   // odznak na tlačítku účtu
   ["`Nepřečtené zprávy: ${cu}`", "`Neprečítané správy: ${cu}`"],
   ["`Nové poptávky: ${rq}`", "`Nové dopyty: ${rq}`"],
@@ -6717,6 +6745,7 @@ app.post('/api/verifications', requireRole('caregiver', 'admin'), requireVerifie
   const refs = trimmedString(b.refs, 1000);
   const note = trimmedString(b.note, 1600);
   const bio = trimmedString(b.bio, 4000);
+  const helper = b.kind === 'helper'; // pomocnice: jen doklad totožnosti, bez certifikátu
   if (!name || name.split(/\s+/).filter(Boolean).length < 2) return res.status(400).json({ error: 'Zadejte celé jméno a příjmení.' });
   if (!isEmail(email)) return res.status(400).json({ error: 'Neplatný e-mail pečovatelky.' });
   if (!loc) return res.status(400).json({ error: 'Chybí lokalita pečovatelky.' });
@@ -6727,20 +6756,23 @@ app.post('/api/verifications', requireRole('caregiver', 'admin'), requireVerifie
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return res.status(400).json({ error: 'Chybí datum narození.' });
   if (!idFront || !idBack || !selfie) return res.status(400).json({ error: 'Chybí ověřovací fotografie.' });
   if (!services.length || services.length > 20) return res.status(400).json({ error: 'Vyberte alespoň jednu službu.' });
-  if (!certifications.length && (!cert || !issuer)) return res.status(400).json({ error: 'Chybí údaje o osvědčení.' });
-  if (certifications.some((item) => !item.name || !item.issuer)) return res.status(400).json({ error: 'Každé osvědčení musí mít název i instituci.' });
-  if (certifications.some((item) => item.validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(item.validUntil))) return res.status(400).json({ error: 'Neplatná platnost osvědčení.' });
-  if (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) return res.status(400).json({ error: 'Neplatná platnost osvědčení.' });
-  if ((!certifications.length && !fileName) || certifications.some((item) => !item.fileName)) return res.status(400).json({ error: 'Chybí název nahraného dokladu.' });
-  const storedMeta = { certifications, meta: { birthDate } };
+  if (helper && services.some((s) => !HELPER_SERVICES.has(s))) return res.status(400).json({ error: 'Bez certifikátu můžete nabízet jen pomoc v domácnosti, nákupy, společnost a doprovod k lékaři.' });
+  if (!helper) {
+    if (!certifications.length && (!cert || !issuer)) return res.status(400).json({ error: 'Chybí údaje o osvědčení.' });
+    if (certifications.some((item) => !item.name || !item.issuer)) return res.status(400).json({ error: 'Každé osvědčení musí mít název i instituci.' });
+    if (certifications.some((item) => item.validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(item.validUntil))) return res.status(400).json({ error: 'Neplatná platnost osvědčení.' });
+    if (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) return res.status(400).json({ error: 'Neplatná platnost osvědčení.' });
+    if ((!certifications.length && !fileName) || certifications.some((item) => !item.fileName)) return res.status(400).json({ error: 'Chybí název nahraného dokladu.' });
+  }
+  const storedMeta = { certifications: helper ? [] : certifications, meta: { birthDate, ...(helper ? { kind: 'helper' } : {}) } };
   const storedNote = (certifications.length > 1 || birthDate)
     ? `${note}${note ? `\n${VERIFY_CERTS_MARKER}` : VERIFY_CERTS_MARKER}${JSON.stringify(storedMeta)}`
     : note;
   const files = await sanitizeVerificationFiles(b.files);
-  if (!files.idfront || !files.idback || !files.selfie || !files.doc) {
+  if (!files.idfront || !files.idback || !files.selfie || (!helper && !files.doc)) {
     return res.status(400).json({ error: 'Nahraný soubor má neplatný formát nebo je příliš velký.' });
   }
-  if (certifications.length > 1 && (!Array.isArray(files.certs) || files.certs.length < certifications.length - 1)) {
+  if (!helper && certifications.length > 1 && (!Array.isArray(files.certs) || files.certs.length < certifications.length - 1)) {
     return res.status(400).json({ error: 'Nahraný soubor má neplatný formát nebo je příliš velký.' });
   }
   const { lat, lng } = cleanLatLng(b.lat, b.lng);
@@ -6748,7 +6780,7 @@ app.post('/api/verifications', requireRole('caregiver', 'admin'), requireVerifie
   const row = await restInsert(T.verifications, {
     id, name, email, init, loc, lat, lng, rate, exp,
     phone, doc_type: docType, doc_num: docNum, id_front: idFront, id_back: idBack, selfie,
-    services, cert, issuer, valid_until: validUntil, file_name: fileName,
+    services, cert: helper ? '' : cert, issuer: helper ? '' : issuer, valid_until: helper ? null : (validUntil || null), file_name: helper ? '' : fileName,
     refs, note: storedNote, bio, files, status: 'submitted', date: new Date().toISOString().slice(0, 10),
   });
   res.json({ verification: mapVerification(row) });
@@ -8316,8 +8348,11 @@ app.patch('/api/caregivers/:id', requireAuth, h(async (req, res) => {
   const adminNoteRequested = isAdmin && b.adminNote !== undefined;
   const adminNote = adminNoteRequested ? trimmedString(b.adminNote, 1000) : undefined;
   if (!Object.keys(patch).length && !adminNoteRequested) return res.status(400).json({ error: 'Nic k aktualizaci.' });
-  const currentRows = await restSelect(T.caregivers, `id=eq.${id}&select=id,email,name,titul,phone,suspended,status,verified,plan,trial_until,user_id&limit=1`);
+  const currentRows = await restSelect(T.caregivers, `id=eq.${id}&select=id,email,name,titul,phone,suspended,status,verified,plan,trial_until,user_id,cert&limit=1`);
   const currentCaregiver = currentRows && currentRows[0];
+  if (!isAdmin && currentCaregiver && currentCaregiver.cert === false && patch.services !== undefined && patch.services.some((s) => !HELPER_SERVICES.has(s))) {
+    return res.status(400).json({ error: 'Bez certifikátu můžete nabízet jen pomoc v domácnosti, nákupy, společnost a doprovod k lékaři. Pro další služby doplňte osvědčení.' });
+  }
   const currentEmail = currentCaregiver && currentCaregiver.email ? String(currentCaregiver.email).toLowerCase() : '';
   let linkedUser = null;
   if (isAdmin && currentCaregiver && (currentCaregiver.user_id || currentCaregiver.email)) {

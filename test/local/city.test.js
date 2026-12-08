@@ -3,10 +3,10 @@ const path = require('path'), assert = require('assert/strict');
 const root = process.argv[2] || require('path').resolve(__dirname, '..', '..');
 const FAKE = path.join(__dirname, 'fake_postgrest.js');
 const procs = []; const kill = () => procs.forEach((p) => { try { p.kill(); } catch {} }); process.on('exit', kill);
-const DB = 'http://127.0.0.1:54321/rest/v1/', BASE = 'http://localhost:3100';
+const DB = 'http://127.0.0.1:54329/rest/v1/', BASE = 'http://localhost:3100';
 const post = (t, body) => fetch(DB + t, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) });
 (async () => {
-  procs.push(spawn(process.execPath, [FAKE, root, '54321'], { stdio: 'ignore' }));
+  procs.push(spawn(process.execPath, [FAKE, root, '54329'], { stdio: 'ignore' }));
   for (let i = 0; i < 50; i++) { try { await fetch(DB + 'zenvoria_users'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
   await post('zenvoria_caregivers', [
     { id: 1, slug: 'jana', name: 'Jana Novotná', loc: 'Praha 6', verified: true, suspended: false, country: 'cz', rating: 4.9, rate: 300, services: ['osobni'] },
@@ -15,7 +15,7 @@ const post = (t, body) => fetch(DB + t, { method: 'POST', headers: { 'Content-Ty
     { id: 4, slug: 'tajna', name: 'Neověřená Osoba', loc: 'Ústí nad Labem', verified: false, suspended: false, country: 'cz' },
     { id: 5, slug: 'ondrejka', name: 'Marta Ondřejovská', loc: 'Ondřejov', verified: true, suspended: false, country: 'cz', rating: 5, rate: 250, services: ['osobni'] },
   ]);
-  const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'x-secret-123456789', APP_URL: BASE, RESEND_API_KEY: '' };
+  const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'x-secret-123456789', APP_URL: BASE, RESEND_API_KEY: '' };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
   for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
   try {
