@@ -1623,8 +1623,8 @@ let searchKind='care';
 function setSearchKind(k){
   searchKind=k==='helper'?'helper':'care';
   if(searchKind==='helper'&&activeFilter&&!HELPER_SERVICES.includes(activeFilter))activeFilter='';
-  const h=document.querySelector('#view-search .page-head h1');if(h)h.textContent=searchKind==='helper'?'Hledat pomocnici':'Hledat pečovatelku';
-  const sub=document.querySelector('#view-search .page-head p');if(sub)sub.textContent=searchKind==='helper'?'Pomocnice s ověřenou totožností – pomoc v domácnosti, nákupy, společnost a doprovod k lékaři.':'Najděte ověřenou pečovatelku ve svém okolí.';
+  const h=document.querySelector('#view-search .page-head h1');if(h)h.textContent=searchKind==='helper'?'Hledat pomoc nablízku':'Hledat pečovatelku';
+  const sub=document.querySelector('#view-search .page-head p');if(sub)sub.textContent=searchKind==='helper'?'Pomoc nablízku: lidé s ověřenou totožností – pomoc v domácnosti, nákupy, společnost a doprovod k lékaři.':'Najděte ověřenou pečovatelku ve svém okolí.';
   CARE_COMPARE_IDS.length=0;if(typeof renderCareCompareBar==='function')renderCareCompareBar();
   renderFilters();renderCare();
 }
@@ -1731,11 +1731,11 @@ function renderCare(){
   if(!sorters[sortBy])list.sort((a,b)=>(hasPerm(b,'priorityRanking')?1:0)-(hasPerm(a,'priorityRanking')?1:0));
   if(distanceMode)list.sort((a,b)=>(outOfRange(a)?1:0)-(outOfRange(b)?1:0));
   const cnt=document.getElementById('careCount');
-  if(cnt){const n=list.length;cnt.textContent=n+' '+(searchKind==='helper'?(n>=1&&n<=4?'pomocnice':'pomocnic'):(n===1?'pečovatelka':(n>=2&&n<=4?'pečovatelky':'pečovatelek')));}
+  if(cnt){const n=list.length;cnt.textContent=n+' '+(searchKind==='helper'?(n===1?'nabídka':(n>=2&&n<=4?'nabídky':'nabídek')):(n===1?'pečovatelka':(n>=2&&n<=4?'pečovatelky':'pečovatelek')));}
   const g=document.getElementById('careGrid');
   if(!list.length){
     const emptyMsg=favOnly?'Zatím nemáte žádné oblíbené pečovatelky. Přidejte si je srdíčkem na jejich kartě.'
-      :(availabilityFilterIds?'V tomto termínu nemá volno žádná pečovatelka. Zkuste jiný den nebo čas.':(searchKind==='helper'?'Zatím tu není žádná pomocnice, která by odpovídala filtru. Zkuste pečovatelky – nabízejí i pomoc v domácnosti a nákupy.':'Žádná pečovatelka neodpovídá filtru.'));
+      :(availabilityFilterIds?'V tomto termínu nemá volno žádná pečovatelka. Zkuste jiný den nebo čas.':(searchKind==='helper'?'Zatím tu není nikdo z Pomoci nablízku, kdo by odpovídal filtru. Zkuste pečovatelky – nabízejí i pomoc v domácnosti a nákupy.':'Žádná pečovatelka neodpovídá filtru.'));
     g.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:50px;color:var(--muted)">${emptyMsg}</div>`;return;
   }
   g.innerHTML=list.map(c=>{
@@ -3559,7 +3559,7 @@ function hasPerm(c,key){return !!(c&&c.perms&&c.perms[key]);}
 /* odznaky pečovatelky pro karty a profil */
 function cgBadges(c,opts){
   opts=opts||{};const b=[];
-  if(isHelper(c))b.push('<span class="chip badge-helper" title="Ověřená identita, bez certifikátu – nabízí pomoc v domácnosti, nákupy, společnost a doprovod">Pomocnice</span>');
+  if(isHelper(c))b.push('<span class="chip badge-helper" title="Ověřená identita, bez certifikátu – nabízí pomoc v domácnosti, nákupy, společnost a doprovod">Pomoc nablízku</span>');
   if(c.idVerified&&c.verified)b.push('<span class="chip badge-id"><img src="verify.webp" alt="" width="14" height="17" style="vertical-align:-3px;margin-right:3px">Ověřená identita</span>');
   if(c.rating>=4.85)b.push(`<span class="chip badge-top">${starFillSVG()} Top hodnocení</span>`);
   if(hasPerm(c,'premiumBadge'))b.push(`<span class="chip badge-prem">${diamondSVG(13)}<span style="margin-left:4px">Premium</span></span>`);
@@ -3926,7 +3926,7 @@ function renderCgVerify(){
   const st=cgStatus();
   let b=VER_BANNER[st]||VER_BANNER.pending;
   if(st==='verified'&&cgPlan()==='premium')b={cls:'ok',ic:diamondSVG(30,'#13A552'),t:'Premium ověřená pečovatelka',s:'Máte odznak Premium a vyšší zobrazení ve vyhledávání.'};
-  if(st==='verified'&&isHelper(CAREGIVERS.find(x=>x.email===auth.email)))b={cls:'ok',ic:b.ic,t:'Jste ověřená pomocnice',s:'Váš profil vidí rodiny v záložce Pomocnice. Když doplníte osvědčení níže, stanete se pečovatelkou a můžete nabízet i odbornou péči.'};
+  if(st==='verified'&&isHelper(CAREGIVERS.find(x=>x.email===auth.email)))b={cls:'ok',ic:b.ic,t:'Jste ověřená – Pomoc nablízku',s:'Váš profil vidí rodiny v záložce Pomoc nablízku. Když doplníte osvědčení níže, stanete se pečovatelkou a můžete nabízet i odbornou péči.'};
   const rej=VERIFICATIONS.filter(v=>v.email===auth.email&&v.status==='rejected').slice(-1)[0];
   const fix=st==='rejected'&&rej&&isFixReason(rej.reason);
   if(fix)b={cls:'wait',ic:`<span style="color:#B7791F">${editSVG(28)}</span>`,t:'Žádost je potřeba opravit',s:'Opravte prosím tyto body a odešlete žádost znovu:'};
@@ -4116,7 +4116,7 @@ function certDocPill(id,idx,icon,label){
 function eyeSVG(s){s=s||14;return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" style="vertical-align:-2px"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/></svg>`;}
 function chevDownSVG(s){s=s||16;return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
 function verifyCertDetails(v){
-  if(v&&v.kind==='helper')return '<span class="chip badge-helper">Pomocnice</span> bez certifikátu – jen pomoc v domácnosti, nákupy, společnost a doprovod';
+  if(v&&v.kind==='helper')return '<span class="chip badge-helper">Pomoc nablízku</span> bez certifikátu – jen pomoc v domácnosti, nákupy, společnost a doprovod';
   const certs=Array.isArray(v&&v.certifications)&&v.certifications.length?v.certifications:[{name:v&&v.cert,issuer:v&&v.issuer,validUntil:v&&v.validUntil}];
   return certs.filter(item=>item&&item.name).map(item=>`${esc(item.name)} — ${esc(item.issuer||'—')}${item.validUntil?` (platnost ${esc(item.validUntil)})`:''}${item.fileName?` · doklad ${esc(item.fileName)}`:''}`).join('<br>');
 }
@@ -4257,7 +4257,7 @@ async function submitVerify(e){
   if(!verifySelfieName){verifyError(err,'Nahrajte prosím selfie pro ověření totožnosti.');return false;}
   const helper=verifyKind==='helper';
   if(!helper){
-    if(!certifications.length){verifyError(err,'Uveďte alespoň jedno osvědčení nebo kurz. Pokud certifikát nemáte, zvolte nahoře „Pomocnice“.');return false;}
+    if(!certifications.length){verifyError(err,'Uveďte alespoň jedno osvědčení nebo kurz. Pokud certifikát nemáte, zvolte nahoře „Pomoc nablízku“.');return false;}
     if(certifications.some(item=>!item.name)){verifyError(err,'Doplňte název u každého osvědčení.');return false;}
     if(certifications.some(item=>!item.issuer)){verifyError(err,'Doplňte instituci u každého osvědčení.');return false;}
     if(certifications.some(item=>!item.fileName)){verifyError(err,'Nahrajte doklad u každého osvědčení.');return false;}
@@ -4781,7 +4781,7 @@ function approveVerification(id){
   const v=VERIFICATIONS.find(x=>x.id===id);if(!v)return;
   askConfirm({
     title:'Schválit ověření?',
-    message:v.kind==='helper'?`${v.name} bude zveřejněna jako pomocnice (ověřená identita, bez certifikátu).`:`${v.name} bude označena jako ověřená a zveřejněna v katalogu pečovatelek.`,
+    message:v.kind==='helper'?`${v.name} bude zveřejněna v Pomoci nablízku (ověřená identita, bez certifikátu).`:`${v.name} bude označena jako ověřená a zveřejněna v katalogu pečovatelek.`,
     icon:checkCircleSVG(),confirmLabel:'Schválit a zveřejnit',
     onConfirm:()=>doApproveVerification(id)
   });
@@ -7654,7 +7654,7 @@ function renderCgServiceChips(){
   if(toggle){toggle.textContent=cgServPickerOpen?'Zavřít výběr':'Změnit služby';toggle.setAttribute('aria-expanded',cgServPickerOpen?'true':'false');}
   const meCg=CAREGIVERS.find(x=>x.email===auth.email);const helperOnly=isHelper(meCg);
   const hn=document.getElementById('cpServHelperNote');
-  if(helperOnly&&!hn&&picker)picker.insertAdjacentHTML('afterbegin','<p class="cp-helper-note" id="cpServHelperNote">Jako pomocnice můžete nabízet pomoc v domácnosti, nákupy, společnost a doprovod k lékaři. Pro odbornou péči <a href="#" onclick="event.preventDefault();go(\'cg-verify\')">doplňte osvědčení</a>.</p>');
+  if(helperOnly&&!hn&&picker)picker.insertAdjacentHTML('afterbegin','<p class="cp-helper-note" id="cpServHelperNote">V Pomoci nablízku můžete nabízet pomoc v domácnosti, nákupy, společnost a doprovod k lékaři. Pro odbornou péči <a href="#" onclick="event.preventDefault();go(\'cg-verify\')">doplňte osvědčení</a>.</p>');
   else if(!helperOnly&&hn)hn.remove();
   wrap.innerHTML=SERVICES.filter(s=>!helperOnly||HELPER_SERVICES.includes(s.id)).map(s=>
     `<button type="button" class="cg-serv ${cgProfile.services.includes(s.id)?'on':''}" onclick="toggleCgService('${s.id}')"><span class="cg-serv-check">${checkSVG(13)}</span>${s.name}</button>`).join('');

@@ -2497,7 +2497,7 @@ function verificationFixMail({ name, keys, message, country }) {
     }),
   };
 }
-function verificationResultMail({ name, approved, reason, country }) {
+function verificationResultMail({ name, approved, reason, country, helper }) {
   const sk = country === 'sk';
   const firstName = (name || '').trim().split(/\s+/)[0] || (sk ? 'opatrovateľka' : 'pečovatelko');
   if (sk) {
@@ -2522,7 +2522,7 @@ function verificationResultMail({ name, approved, reason, country }) {
         ctaUrl: approved ? `${APP_URL_SK}/#cg-profile` : `${APP_URL_SK}/#cg-verify`,
         ctaNote: '',
         facts: [{ label: 'Stav overenia', value: approved ? 'Schválené' : 'Zamietnuté' }],
-        closingTitle: approved ? 'Vitajte medzi overenými opatrovateľkami.' : 'Radi vám pomôžeme.',
+        closingTitle: approved ? (helper ? 'Vitajte v Pomoci nablízku.' : 'Vitajte medzi overenými opatrovateľkami.') : 'Radi vám pomôžeme.',
         closingSubtitle: 'Tím Zenvoria',
         footerNote: 'Tento e-mail informuje o výsledku vašej žiadosti o overenie v ZENVORIA.',
       }),
@@ -2549,7 +2549,7 @@ function verificationResultMail({ name, approved, reason, country }) {
       ctaUrl: approved ? `${APP_URL}/#cg-profile` : `${APP_URL}/#cg-verify`,
       ctaNote: '',
       facts: [{ label: 'Stav ověření', value: approved ? 'Schváleno' : 'Zamítnuto' }],
-      closingTitle: approved ? 'Vítejte mezi ověřenými pečovatelkami.' : 'Rádi vám pomůžeme.',
+      closingTitle: approved ? (helper ? 'Vítejte v Pomoci nablízku.' : 'Vítejte mezi ověřenými pečovatelkami.') : 'Rádi vám pomůžeme.',
       closingSubtitle: 'Tým Zenvoria',
       footerNote: 'Tento e-mail informuje o výsledku vaší žádosti o ověření v ZENVORIA.',
     }),
@@ -3480,7 +3480,7 @@ app.post('/api/presence/chat', requireAuth, h(async (req, res) => {
 const HOME_SK_TRANSLATIONS = [
   // pečovatelky vs. pomocnice (bez certifikátu)
   ['<b>Pečovatelky</b><span>s certifikátem, i odborná péče</span>', '<b>Opatrovateľky</b><span>s certifikátom, aj odborná starostlivosť</span>'],
-  ['<b>Pomocnice</b><span>úklid, nákupy, povídání, doprovod</span>', '<b>Pomocníčky</b><span>upratovanie, nákupy, rozhovor, sprievod</span>'],
+  ['<b>Pomoc nablízku</b><span>úklid, nákupy, povídání, doprovod</span>', '<b>Pomoc nablízku</b><span>upratovanie, nákupy, rozhovor, sprievod</span>'],
   ['aria-label="Koho hledáte"', 'aria-label="Koho hľadáte"'],
   // úvod: ukázka aplikace v telefonu
   ['<span class="zv-eyebrow">Aplikace ZENVORIA</span>', '<span class="zv-eyebrow">Aplikácia ZENVORIA</span>'],
@@ -3740,10 +3740,10 @@ const DEFERRED_SK_TRANSLATIONS = [
   ['<h3>Jak chcete pomáhat?</h3>', '<h3>Ako chcete pomáhať?</h3>'],
   ['aria-label="Jak chcete pomáhat"', 'aria-label="Ako chcete pomáhať"'],
   ['<b>Pečovatelka</b><span>Mám certifikát nebo kurz. Můžu nabízet všechny služby včetně odborné péče.</span>', '<b>Opatrovateľka</b><span>Mám certifikát alebo kurz. Môžem ponúkať všetky služby vrátane odbornej starostlivosti.</span>'],
-  ['<b>Pomocnice</b><span>Nemám certifikát. Chci pomáhat s domácností, nákupy, povídáním a doprovodem k lékaři.</span>', '<b>Pomocníčka</b><span>Nemám certifikát. Chcem pomáhať s domácnosťou, nákupmi, rozhovorom a sprievodom k lekárovi.</span>'],
-  ['Jako pomocnice doložíte jen doklad totožnosti a selfie. Certifikát můžete kdykoli doplnit později a pak nabízet i odbornou péči.', 'Ako pomocníčka doložíte len doklad totožnosti a selfie. Certifikát môžete kedykoľvek doplniť neskôr a potom ponúkať aj odbornú starostlivosť.'],
-  ['<b>Pečovatelka / pomocnice</b><span>Nabízím péči nebo pomoc</span>', '<b>Opatrovateľka / pomocníčka</b><span>Ponúkam starostlivosť alebo pomoc</span>'],
-  ['<b>S certifikátem</b> budete pečovatelka a můžete nabízet i odbornou péči. <b>Bez certifikátu</b> se můžete zaregistrovat jako pomocnice: úklid, nákupy, povídání a doprovod k lékaři. Než začnete služby nabízet, doložíte po registraci doklad totožnosti.', '<b>S certifikátom</b> budete opatrovateľka a môžete ponúkať aj odbornú starostlivosť. <b>Bez certifikátu</b> sa môžete zaregistrovať ako pomocníčka: upratovanie, nákupy, rozhovor a sprievod k lekárovi. Skôr než začnete služby ponúkať, doložíte po registrácii doklad totožnosti.'],
+  ['<b>Pomoc nablízku</b><span>Nemám certifikát. Chci pomáhat s domácností, nákupy, povídáním a doprovodem k lékaři.</span>', '<b>Pomoc nablízku</b><span>Nemám certifikát. Chcem pomáhať s domácnosťou, nákupmi, rozhovorom a sprievodom k lekárovi.</span>'],
+  ['V Pomoci nablízku doložíte jen doklad totožnosti a selfie. Certifikát můžete kdykoli doplnit později a pak nabízet i odbornou péči.', 'V Pomoci nablízku doložíte len doklad totožnosti a selfie. Certifikát môžete kedykoľvek doplniť neskôr a potom ponúkať aj odbornú starostlivosť.'],
+  ['<b>Pečovatelka / pomoc nablízku</b><span>Nabízím péči nebo pomoc</span>', '<b>Opatrovateľka / pomoc nablízku</b><span>Ponúkam starostlivosť alebo pomoc</span>'],
+  ['<b>S certifikátem</b> budete pečovatelka a můžete nabízet i odbornou péči. <b>Bez certifikátu</b> se můžete zaregistrovat do Pomoci nablízku: úklid, nákupy, povídání a doprovod k lékaři. Než začnete služby nabízet, doložíte po registraci doklad totožnosti.', '<b>S certifikátom</b> budete opatrovateľka a môžete ponúkať aj odbornú starostlivosť. <b>Bez certifikátu</b> sa môžete zaregistrovať do Pomoci nablízku: upratovanie, nákupy, rozhovor a sprievod k lekárovi. Skôr než začnete služby ponúkať, doložíte po registrácii doklad totožnosti.'],
   // view-login
   ['„Péče s lidskostí — pro klid vašich blízkých."', '„Starostlivosť s ľudskosťou — pre pokoj vašich blízkych."'],
   ['Ověřené pečovatelky, kterým můžete věřit.', 'Overené opatrovateľky, ktorým môžete veriť.'],
@@ -4045,17 +4045,17 @@ let DEFERRED_VIEWS_HTML_SK = buildDeferredViewsHtml('sk');
 // výstup se uloží jako samostatný soubor app.sk.js/app.sk.min.js a slouží se ho jen na zenvoria.sk
 const JS_SK_TRANSLATIONS = [
   // pečovatelky vs. pomocnice (bez certifikátu)
-  ['title="Ověřená identita, bez certifikátu – nabízí pomoc v domácnosti, nákupy, společnost a doprovod">Pomocnice</span>', 'title="Overená identita, bez certifikátu – ponúka pomoc v domácnosti, nákupy, spoločnosť a sprievod">Pomocníčka</span>'],
-  ["'Pomocnice s ověřenou totožností – pomoc v domácnosti, nákupy, společnost a doprovod k lékaři.':'Najděte ověřenou pečovatelku ve svém okolí.'", "'Pomocníčky s overenou totožnosťou – pomoc v domácnosti, nákupy, spoločnosť a sprievod k lekárovi.':'Nájdite overenú opatrovateľku vo svojom okolí.'"],
-  ["'Hledat pomocnici':'Hledat pečovatelku'", "'Hľadať pomocníčku':'Hľadať opatrovateľku'"],
-  ["(n>=1&&n<=4?'pomocnice':'pomocnic')", "(n===1?'pomocníčka':(n>=2&&n<=4?'pomocníčky':'pomocníčok'))"],
-  ["'Zatím tu není žádná pomocnice, která by odpovídala filtru. Zkuste pečovatelky – nabízejí i pomoc v domácnosti a nákupy.'", "'Zatiaľ tu nie je žiadna pomocníčka, ktorá by zodpovedala filtru. Skúste opatrovateľky – ponúkajú aj pomoc v domácnosti a nákupy.'"],
+  ['title="Ověřená identita, bez certifikátu – nabízí pomoc v domácnosti, nákupy, společnost a doprovod">Pomoc nablízku</span>', 'title="Overená identita, bez certifikátu – ponúka pomoc v domácnosti, nákupy, spoločnosť a sprievod">Pomoc nablízku</span>'],
+  ["'Pomoc nablízku: lidé s ověřenou totožností – pomoc v domácnosti, nákupy, společnost a doprovod k lékaři.':'Najděte ověřenou pečovatelku ve svém okolí.'", "'Pomoc nablízku: ľudia s overenou totožnosťou – pomoc v domácnosti, nákupy, spoločnosť a sprievod k lekárovi.':'Nájdite overenú opatrovateľku vo svojom okolí.'"],
+  ["'Hledat pomoc nablízku':'Hledat pečovatelku'", "'Hľadať pomoc nablízku':'Hľadať opatrovateľku'"],
+  ["(n===1?'nabídka':(n>=2&&n<=4?'nabídky':'nabídek'))", "(n===1?'ponuka':(n>=2&&n<=4?'ponuky':'ponúk'))"],
+  ["'Zatím tu není nikdo z Pomoci nablízku, kdo by odpovídal filtru. Zkuste pečovatelky – nabízejí i pomoc v domácnosti a nákupy.'", "'Zatiaľ tu nie je nikto z Pomoci nablízku, kto by zodpovedal filtru. Skúste opatrovateľky – ponúkajú aj pomoc v domácnosti a nákupy.'"],
   ["'Odeslat k ověření totožnosti'", "'Odoslať na overenie totožnosti'"],
-  ["'Uveďte alespoň jedno osvědčení nebo kurz. Pokud certifikát nemáte, zvolte nahoře „Pomocnice“.'", "'Uveďte aspoň jedno osvedčenie alebo kurz. Ak certifikát nemáte, zvoľte hore „Pomocníčka“.'"],
+  ["'Uveďte alespoň jedno osvědčení nebo kurz. Pokud certifikát nemáte, zvolte nahoře „Pomoc nablízku“.'", "'Uveďte aspoň jedno osvedčenie alebo kurz. Ak certifikát nemáte, zvoľte hore „Pomoc nablízku“.'"],
   ["'Bez certifikátu můžete nabízet jen pomoc v domácnosti, nákupy, společnost a doprovod k lékaři.'", "'Bez certifikátu môžete ponúkať len pomoc v domácnosti, nákupy, spoločnosť a sprievod k lekárovi.'"],
-  ['Jako pomocnice můžete nabízet pomoc v domácnosti, nákupy, společnost a doprovod k lékaři. Pro odbornou péči', 'Ako pomocníčka môžete ponúkať pomoc v domácnosti, nákupy, spoločnosť a sprievod k lekárovi. Pre odbornú starostlivosť'],
+  ['V Pomoci nablízku můžete nabízet pomoc v domácnosti, nákupy, společnost a doprovod k lékaři. Pro odbornou péči', 'V Pomoci nablízku môžete ponúkať pomoc v domácnosti, nákupy, spoločnosť a sprievod k lekárovi. Pre odbornú starostlivosť'],
   ['>doplňte osvědčení</a>', '>doplňte osvedčenie</a>'],
-  ["t:'Jste ověřená pomocnice',s:'Váš profil vidí rodiny v záložce Pomocnice. Když doplníte osvědčení níže, stanete se pečovatelkou a můžete nabízet i odbornou péči.'", "t:'Ste overená pomocníčka',s:'Váš profil vidia rodiny v záložke Pomocníčky. Keď doplníte osvedčenie nižšie, stanete sa opatrovateľkou a môžete ponúkať aj odbornú starostlivosť.'"],
+  ["t:'Jste ověřená – Pomoc nablízku',s:'Váš profil vidí rodiny v záložce Pomoc nablízku. Když doplníte osvědčení níže, stanete se pečovatelkou a můžete nabízet i odbornou péči.'", "t:'Ste overená – Pomoc nablízku',s:'Váš profil vidia rodiny v záložke Pomoc nablízku. Keď doplníte osvedčenie nižšie, stanete sa opatrovateľkou a môžete ponúkať aj odbornú starostlivosť.'"],
   // odznak na tlačítku účtu
   ["`Nepřečtené zprávy: ${cu}`", "`Neprečítané správy: ${cu}`"],
   ["`Nové poptávky: ${rq}`", "`Nové dopyty: ${rq}`"],
@@ -6883,7 +6883,7 @@ app.post('/api/verifications/:id/approve', requireRole('admin'), h(async (req, r
     await restInsert(T.caregivers, { id: newId, user_id: userId, public_id: genPublicId(), slug, ...data, rating: 0, reviews: 0, plan, plan_status, trial_until, langs: ['Čeština'], price_type: 'hod', day_rate: (v.rate || 0) * 8, radius: 10, km_price: 0, country: userCountry || countryForReq(req) }, { prefer: 'return=minimal' });
   }
   await restUpdate(T.verifications, `id=eq.${id}`, { status: 'approved' }, { prefer: 'return=minimal' });
-  if (v.email) await notifyMail({ to: v.email, category: 'email', ...verificationResultMail({ name: v.name, approved: true, country: userCountry || countryForReq(req) }) });
+  if (v.email) await notifyMail({ to: v.email, category: 'email', ...verificationResultMail({ name: v.name, approved: true, helper: !v.cert, country: userCountry || countryForReq(req) }) });
   if (v.email) {
     const vu = await findUserByEmail(v.email);
     if (vu) await createNotification(vu.id, { type: 'verification', title: 'Ověření bylo schváleno', body: 'Váš profil je teď veřejný.', link: 'cg-profile' });
