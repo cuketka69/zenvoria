@@ -9105,6 +9105,57 @@ async function loadStoredGuideArticles() {
   return { configured: true, articles: sanitizeGuideArticles(row.value) || [] };
 }
 
+/* zenvoria.sk: slovenské verze článků Průvodce péčí (settings „guideArticlesSk“). Jsou ZVLÁŠŤ od českých,
+   aby je admin editor (ukládá celé pole guideArticles a neznámá pole zahodí) při úpravě českého článku nesmazal.
+   Položka = { baseSlug: slug českého článku, title, lead, body, seoTitle, seoDescription, category, image? }.
+   Na .sk se ukazují jen články, které slovenskou verzi mají (česky psaný článek slovenské rodině nepomůže);
+   statistiky a hodnocení se počítají k českému článku (baseSlug). */
+const GUIDE_SK_SETTING_KEY = 'guideArticlesSk';
+function sanitizeGuideArticlesSk(value) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  for (const raw of value.slice(0, 100)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const baseSlug = slugifyGuideArticle(raw.baseSlug);
+    if (!baseSlug || out.some((x) => x.baseSlug === baseSlug)) continue;
+    const [a] = sanitizeGuideArticles([{ ...raw, published: true }]) || [];
+    if (!a) continue;
+    out.push({ baseSlug, slug: a.slug, title: a.title, lead: a.lead, body: a.body, seoTitle: a.seoTitle, seoDescription: a.seoDescription, category: a.category, author: a.author, image: a.image });
+  }
+  return out;
+}
+async function loadStoredGuideSk() {
+  if (!REST_ENABLED) return [];
+  const rows = await restSelect(T.settings, `key=eq.${GUIDE_SK_SETTING_KEY}&limit=1`);
+  return sanitizeGuideArticlesSk(rows && rows[0] && rows[0].value);
+}
+function guideReadingTimeLabelSk(czLabel) {
+  const m = String(czLabel || '').match(/^\s*(\d+)/);
+  const n = m ? Number(m[1]) : 5;
+  return `${n} ${n === 1 ? 'minúta' : (n >= 2 && n <= 4 ? 'minúty' : 'minút')} čítania`;
+}
+/* články a kategorie pro veřejný web podle domény: .cz beze změny, .sk slovenské verze */
+async function loadGuideForReq(req) {
+  const [stored, storedCategories] = await Promise.all([loadStoredGuideArticles(), loadStoredGuideCategories()]);
+  if (countryForReq(req) !== 'sk' || !stored.configured) return [stored, storedCategories];
+  const sk = await loadStoredGuideSk();
+  const byBase = new Map(sk.map((x) => [x.baseSlug, x]));
+  const allowedCz = new Set(storedCategories.categories);
+  const articles = [], categories = [];
+  for (const a of stored.articles) {
+    const t = byBase.get(a.slug);
+    if (!t) continue;
+    articles.push({
+      ...a, slug: t.slug, baseSlug: a.slug, title: t.title, lead: t.lead, body: t.body,
+      seoTitle: t.seoTitle, seoDescription: t.seoDescription, category: t.category,
+      author: t.author || a.author, image: t.image || a.image, time: guideReadingTimeLabelSk(a.time),
+      relatedSlugs: (a.relatedSlugs || []).map((x) => byBase.get(x) && byBase.get(x).slug).filter(Boolean), revisions: [],
+    });
+    if (allowedCz.has(a.category) && !categories.includes(t.category)) categories.push(t.category);
+  }
+  return [{ configured: true, articles }, { configured: storedCategories.configured, categories }];
+}
+
 async function loadStoredGuideCategories() {
   if (!REST_ENABLED) return { configured: false, categories: [] };
   const rows = await restSelect(T.settings, 'key=eq.guideCategories&limit=1');
@@ -9181,8 +9232,8 @@ function summarizeGuideStats(stats, articles) {
   return result;
 }
 
-app.get('/api/guide-articles', h(async (_req, res) => {
-  const [stored, storedCategories] = await Promise.all([loadStoredGuideArticles(), loadStoredGuideCategories()]);
+app.get('/api/guide-articles', h(async (req, res) => {
+  const [stored, storedCategories] = await loadGuideForReq(req);
   const allowed = new Set(storedCategories.categories);
   const now = Date.now();
   const visible = stored.configured ? stored.articles.filter((article) => article.published && (!article.scheduledAt || Date.parse(article.scheduledAt) <= now) && allowed.has(article.category)) : null;
@@ -9214,15 +9265,16 @@ app.post('/api/guide-articles/:slug/stats', rateLimit('guide-stats', {
   if (!REST_ENABLED) return res.status(503).json({ error: 'Statistiky nyní nelze uložit.' });
   const slug = slugifyGuideArticle(req.params.slug), action = trimmedString(req.body && req.body.action, 20);
   if (!['view', 'cta'].includes(action)) return res.status(400).json({ error: 'Neplatná statistická událost.' });
-  const [stored, storedCategories] = await Promise.all([loadStoredGuideArticles(), loadStoredGuideCategories()]);
+  const [stored, storedCategories] = await loadGuideForReq(req);
   const allowed = new Set(storedCategories.categories), now = Date.now();
   const article = (stored.articles || []).find((item) => item.slug === slug && item.published && (!item.scheduledAt || Date.parse(item.scheduledAt) <= now) && allowed.has(item.category));
   if (!article) return res.status(404).json({ error: 'Článek nebyl nalezen.' });
+  const key = article.baseSlug || article.slug; // slovenská verze se počítá k českému článku
   const write = guideStatsWriteQueue.then(async () => {
-    const stats = await loadStoredGuideStats(), current = stats[slug] || { views: 0, ctaClicks: 0 };
+    const stats = await loadStoredGuideStats(), current = stats[key] || { views: 0, ctaClicks: 0 };
     if (action === 'view') current.views = Math.min(1000000000, (Number(current.views) || 0) + 1);
     else current.ctaClicks = Math.min(1000000000, (Number(current.ctaClicks) || 0) + 1);
-    current.updatedAt = new Date().toISOString(); stats[slug] = current;
+    current.updatedAt = new Date().toISOString(); stats[key] = current;
     await supabaseRestRequest('POST', T.settings, { body: { key: GUIDE_STATS_SETTING_KEY, value: stats }, prefer: 'resolution=merge-duplicates,return=minimal' });
   });
   guideStatsWriteQueue = write.catch(() => {}); await write;
@@ -9241,16 +9293,17 @@ app.post('/api/guide-articles/:slug/feedback', rateLimit('guide-feedback', {
   const voterId = trimmedString(req.body && req.body.voterId, 100);
   if (helpful !== true && helpful !== false) return res.status(400).json({ error: 'Vyberte Ano nebo Ne.' });
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(voterId)) return res.status(400).json({ error: 'Hodnocení se nepodařilo ověřit. Obnovte stránku a zkuste to znovu.' });
-  const [stored, storedCategories] = await Promise.all([loadStoredGuideArticles(), loadStoredGuideCategories()]);
+  const [stored, storedCategories] = await loadGuideForReq(req);
   const allowed = new Set(storedCategories.categories);
   const now = Date.now();
   const article = (stored.articles || []).find((item) => item.slug === slug && item.published && (!item.scheduledAt || Date.parse(item.scheduledAt) <= now) && allowed.has(item.category));
   if (!article) return res.status(404).json({ error: 'Článek nebyl nalezen.' });
   const voterHash = crypto.createHash('sha256').update(`guide-feedback:${voterId}`).digest('hex');
-  const entry = { slug, voterHash, helpful, comment, createdAt: new Date().toISOString() };
+  const key = article.baseSlug || article.slug; // slovenská verze se počítá k českému článku
+  const entry = { slug: key, voterHash, helpful, comment, createdAt: new Date().toISOString() };
   const write = guideFeedbackWriteQueue.then(async () => {
     const feedback = await loadStoredGuideFeedback();
-    const existingIndex = feedback.findIndex((item) => item.slug === slug && item.voterHash === voterHash);
+    const existingIndex = feedback.findIndex((item) => item.slug === key && item.voterHash === voterHash);
     if (existingIndex >= 0) feedback.splice(existingIndex, 1);
     feedback.push(entry);
     await supabaseRestRequest('POST', T.settings, {
@@ -9838,7 +9891,7 @@ app.get(['/pruvodce-pece', '/pruvodce-pece/:slug'], h(async (req, res) => {
   const slug = String(req.params.slug || '');
   let storedArticle = null;
   try {
-    const [stored, storedCategories] = await Promise.all([loadStoredGuideArticles(), loadStoredGuideCategories()]);
+    const [stored, storedCategories] = await loadGuideForReq(req);
     const allowed = new Set(storedCategories.categories);
     if (stored.configured && slug) storedArticle = stored.articles.find((article) => article.slug === slug && article.published && (!article.scheduledAt || Date.parse(article.scheduledAt) <= Date.now()) && allowed.has(article.category)) || null;
     if (stored.configured && slug && !storedArticle) return sendNotFoundPage(req, res, { kind: 'article' });
@@ -9846,7 +9899,8 @@ app.get(['/pruvodce-pece', '/pruvodce-pece/:slug'], h(async (req, res) => {
   if (slug && !storedArticle) return sendNotFoundPage(req, res, { kind: 'article' });
   const meta = storedArticle ? [storedArticle.seoTitle || storedArticle.title, storedArticle.seoDescription || storedArticle.lead] : null;
   const canonical = `${APP_ORIGIN}/pruvodce-pece${slug ? `/${slug}` : ''}`;
-  const title = meta ? (storedArticle.seoTitle ? meta[0] : `${meta[0]} — Průvodce péčí ZENVORIA`) : 'Průvodce péčí o seniory — ZENVORIA';
+  const skSite = countryForReq(req) === 'sk';
+  const title = meta ? (storedArticle.seoTitle ? meta[0] : `${meta[0]} — ${skSite ? 'Sprievodca starostlivosťou' : 'Průvodce péčí'} ZENVORIA`) : 'Průvodce péčí o seniory — ZENVORIA';
   const description = meta ? meta[1] : 'Průvodce péčí ZENVORIA s články a praktickými návody zveřejněnými naším týmem.';
   sendSeoPage(req, res, {
     title,
@@ -10099,7 +10153,7 @@ Sitemap: ${origin}/sitemap.xml
 app.get('/sitemap.xml', h(async (req, res) => {
   let guideSlugs = [];
   try {
-    const [stored, storedCategories] = await Promise.all([loadStoredGuideArticles(), loadStoredGuideCategories()]);
+    const [stored, storedCategories] = await loadGuideForReq(req);
     const allowed = new Set(storedCategories.categories);
     if (stored.configured) guideSlugs = stored.articles.filter((article) => article.published && allowed.has(article.category)).map((article) => article.slug);
   } catch (e) { /* při výpadku databáze nevkládáme žádné články */ }

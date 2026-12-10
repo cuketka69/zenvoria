@@ -36,8 +36,39 @@ async function assetReady(base) {
     { id: 501, name: 'Zuzana Košická', loc: 'Košice', country: 'sk', lat: null, lng: null, verified: false },
     { id: 502, name: 'Jana Tábor', loc: 'Košice', country: 'cz', lat: null, lng: null, verified: false },
   ]);
+  // Průvodce péčí: dva české články, slovenskou verzi má jen jeden
+  const body = '<p>Text článku o péči.</p>';
+  await post('zenvoria_settings', [
+    { key: 'guideArticlesResetV1', value: { doneAt: '2026-01-01T00:00:00.000Z' } },
+    { key: 'guideCategories', value: ['Bezpečí doma', 'Příspěvky'] },
+    { key: 'guideArticles', value: [
+      { title: 'Jak najít pečovatelku', category: 'Bezpečí doma', lead: 'Úvod česky.', body, time: '5 minut čtení', published: true },
+      { title: 'Příspěvek na péči v Česku', category: 'Příspěvky', lead: 'Česká dávka.', body, time: '7 minut čtení', published: true },
+    ] },
+    { key: 'guideArticlesSk', value: [
+      { baseSlug: 'jak-najit-pecovatelku', title: 'Ako nájsť opatrovateľku', category: 'Bezpečie doma', lead: 'Úvod po slovensky.', body: '<p>Text článku po slovensky.</p>' },
+    ] },
+  ]);
   await startServer(3100, 'sk');
   try {
+    // články na .sk: jen ty se slovenskou verzí, slovensky, slovenská adresa; statistika k českému článku
+    const ga = await (await fetch(SK + '/api/guide-articles')).json();
+    assert.equal(ga.articles.length, 1, 'na .sk jen přeložené články: ' + JSON.stringify(ga.articles.map((a) => a.slug)));
+    const ska = ga.articles[0];
+    assert.equal(ska.title, 'Ako nájsť opatrovateľku'); assert.equal(ska.slug, 'ako-najst-opatrovatelku'); assert.equal(ska.category, 'Bezpečie doma');
+    assert.equal(ska.time, '5 minút čítania'); assert.match(ska.body, /po slovensky/);
+    const gp = await fetch(SK + '/sprievodca-starostlivostou/ako-najst-opatrovatelku');
+    const gpHtml = await gp.text();
+    assert.equal(gp.status, 200); assert.match(gpHtml, /<title>Ako nájsť opatrovateľku — Sprievodca starostlivosťou ZENVORIA<\/title>/);
+    assert.match(gpHtml, /canonical" href="https:\/\/www\.zenvoria\.sk\/sprievodca-starostlivostou\/ako-najst-opatrovatelku"/);
+    assert.equal((await fetch(SK + '/sprievodca-starostlivostou/prispevek-na-peci-v-cesku')).status, 404, 'nepřeložený český článek na .sk není');
+    const smg = await (await fetch(SK + '/sitemap.xml')).text();
+    assert.match(smg, /sprievodca-starostlivostou\/ako-najst-opatrovatelku</); assert.ok(!/prispevek-na-peci/.test(smg));
+    const st = await fetch(SK + '/api/guide-articles/ako-najst-opatrovatelku/stats', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: SK }, body: JSON.stringify({ action: 'view' }) });
+    assert.equal(st.status, 200, await st.text());
+    const statsRow = (await (await fetch(DB + 'zenvoria_settings?key=eq.guideArticleStatsV1')).json())[0];
+    assert.equal(statsRow && statsRow.value['jak-najit-pecovatelku'] && statsRow.value['jak-najit-pecovatelku'].views, 1, 'zobrazení se počítá k českému článku');
+    console.log('✓ Průvodce na .sk: jen přeložené články, slovensky, slovenská adresa, sitemap, statistiky k českému článku');
     const home = await assetReady(SK);
     assert.match(home, /<html lang="sk">/); console.log('✓ úvodní stránka na .sk je slovensky (lang="sk")');
     assert.match(home, /window\.APP_COUNTRY='sk'/); console.log('✓ appka ví, že běží na .sk (APP_COUNTRY)');
@@ -101,6 +132,8 @@ async function assetReady(base) {
     assert.equal(czSearch.status, 200); assert.match(await czSearch.text(), /href="\/pruvodce-pece/);
     const r2 = await fetch(CZ + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: CZ }, body: JSON.stringify({ email: 'nikdo@t.cz', password: 'spatne-heslo' }) });
     assert.match((await r2.json()).error, /Nesprávný e-mail nebo heslo/);
+    const gaCz = await (await fetch(CZ + '/api/guide-articles')).json();
+    assert.equal(gaCz.articles.length, 2); assert.ok(gaCz.articles.some((a) => a.title === 'Příspěvek na péči v Česku'));
     console.log('✓ česká verze zůstala česky (texty, Kč, hlášky)');
     console.log('\nVŠE PROŠLO'); kill(); process.exit(0);
   } catch (e) { console.error('✗', e.message); kill(); process.exit(1); }
