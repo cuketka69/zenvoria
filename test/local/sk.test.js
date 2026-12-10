@@ -41,6 +41,12 @@ async function assetReady(base) {
     const home = await assetReady(SK);
     assert.match(home, /<html lang="sk">/); console.log('✓ úvodní stránka na .sk je slovensky (lang="sk")');
     assert.match(home, /window\.APP_COUNTRY='sk'/); console.log('✓ appka ví, že běží na .sk (APP_COUNTRY)');
+    // ikona webu jako samostatný soubor (Google ve výsledcích vyhledávání nebere ikonu vloženou jako data:)
+    assert.match(home, /<link rel="icon" href="\/favicon\.ico"/); assert.ok(!/rel="icon" href="data:/.test(home));
+    for (const f of ['/favicon.ico', '/favicon.svg', '/favicon-48.png']) {
+      const fr = await fetch(SK + f); assert.equal(fr.status, 200, f); assert.match(fr.headers.get('content-type') || '', /image\//, f);
+    }
+    console.log('✓ ikona webu je samostatný soubor (/favicon.ico, .svg, .png)');
     const jsRef = home.match(/src="(\/app\.sk\.min\.js\?v=[^"]+)"/);
     assert.ok(jsRef, 'úvod na .sk načítá app.sk.min.js');
     const js = await (await fetch(SK + jsRef[1])).text();
