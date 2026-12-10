@@ -52,6 +52,13 @@ http.createServer((req, res) => {
     const { filters, limit } = parse(q); const prefer = String(req.headers.prefer || '');
     const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null;
     const send = (code, data) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(data === undefined ? '' : JSON.stringify(data)); };
+    // RPC hledání obcí: zjednodušeně podle začátku názvu, z tabulky zenvoria_municipalities(_sk)
+    const mun = /^rpc\/search_municipalities_ranked(_sk)?$/.exec(table);
+    if (mun && req.method === 'POST') {
+      const src = db[mun[1] ? 'zenvoria_municipalities_sk' : 'zenvoria_municipalities'] || [];
+      const qq = String((body && body.q) || '').toLowerCase();
+      return send(200, src.filter((m) => String(m.municipality).toLowerCase().startsWith(qq)).slice(0, (body && body.lim) || 8));
+    }
     if (req.method === 'GET') { let out = rows.filter((r) => match(r, filters)); if (limit) out = out.slice(0, limit); return send(200, out); }
     if (req.method === 'POST') {
       const items = Array.isArray(body) ? body : [body]; const out = [];

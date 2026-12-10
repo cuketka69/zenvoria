@@ -28,6 +28,14 @@ async function assetReady(base) {
 (async () => {
   procs.push(spawn(process.execPath, [path.join(here, 'fake_postgrest.js'), root, '54329'], { stdio: 'ignore' }));
   for (let i = 0; i < 50; i++) { try { await fetch(DB + 'zenvoria_users'); break; } catch { await wait(100); } }
+  // obce stejného jména v obou zemích: česká vesnice Košice u Tábora × slovenské Košice
+  const post = (t, body) => fetch(DB + t, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+  await post('zenvoria_municipalities', [{ id: 1, municipality: 'Košice', postal_code: '39201', lat: 49.35, lng: 14.76 }]);
+  await post('zenvoria_municipalities_sk', [{ id: 1, municipality: 'Košice', postal_code: '04001', lat: 48.7164, lng: 21.2611 }]);
+  await post('zenvoria_caregivers', [
+    { id: 501, name: 'Zuzana Košická', loc: 'Košice', country: 'sk', lat: null, lng: null, verified: false },
+    { id: 502, name: 'Jana Tábor', loc: 'Košice', country: 'cz', lat: null, lng: null, verified: false },
+  ]);
   await startServer(3100, 'sk');
   try {
     const home = await assetReady(SK);
@@ -57,6 +65,13 @@ async function assetReady(base) {
     assert.match(sm, /<loc>https:\/\/www\.zenvoria\.sk\//); assert.ok(!/zenvoria\.cz|localhost:3101/.test(sm));
     assert.match(await (await fetch(SK + '/robots.txt')).text(), /Sitemap: https:\/\/www\.zenvoria\.sk\/sitemap\.xml/);
     console.log('✓ sitemap a robots.txt na .sk míří na zenvoria.sk');
+    // poloha pečovatelky se doplní podle obcí její země (úloha běží hned po startu serveru)
+    let cgs = [];
+    for (let i = 0; i < 50; i++) { cgs = await (await fetch(DB + 'zenvoria_caregivers?id=in.(501,502)')).json(); if (cgs.every((c) => c.lat != null)) break; await wait(200); }
+    const skCg = cgs.find((c) => c.id === 501), czCg = cgs.find((c) => c.id === 502);
+    assert.ok(skCg && Math.abs(skCg.lat - 48.7164) < 0.01 && Math.abs(skCg.lng - 21.2611) < 0.01, 'slovenská pečovatelka z Košic: ' + JSON.stringify(skCg && [skCg.lat, skCg.lng]));
+    assert.ok(czCg && Math.abs(czCg.lat - 49.35) < 0.01, 'česká pečovatelka z Košic u Tábora: ' + JSON.stringify(czCg && [czCg.lat, czCg.lng]));
+    console.log('✓ poloha pečovatelky se hledá v obcích její země (Košice SK ≠ Košice CZ)');
     // česká verze zůstává česky
     await startServer(3101, 'cz');
     const czHome = await assetReady(CZ);

@@ -10305,10 +10305,12 @@ setInterval(sendCertExpiryReminders, 30 * 60 * 1000).unref();
 async function geocodeCaregiverLocations() {
   if (!REST_ENABLED) return;
   try {
-    const rows = await restSelect(T.caregivers, `or=(lat.is.null,and(lat.eq.0,lng.eq.0))&loc=not.is.null&select=id,loc&limit=15`);
+    const rows = await restSelect(T.caregivers, `or=(lat.is.null,and(lat.eq.0,lng.eq.0))&loc=not.is.null&select=id,loc,country&limit=15`);
     for (const c of rows || []) {
       if (!c.loc) continue;
-      const matches = await supabaseRestRequest('POST', 'rpc/search_municipalities_ranked', { body: { q: c.loc, lim: 1 } });
+      // slovenská pečovatelka se hledá ve slovenských obcích — jinak by „Košice“ našly českou vesnici u Tábora
+      const rpc = c.country === 'sk' ? 'rpc/search_municipalities_ranked_sk' : 'rpc/search_municipalities_ranked';
+      const matches = await supabaseRestRequest('POST', rpc, { body: { q: c.loc, lim: 1 } });
       const m = Array.isArray(matches) ? matches[0] : null;
       if (m && Number.isFinite(m.lat) && Number.isFinite(m.lng)) {
         await restUpdate(T.caregivers, `id=eq.${c.id}`, { lat: m.lat, lng: m.lng }, { prefer: 'return=minimal' });
