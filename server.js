@@ -3195,6 +3195,7 @@ app.post('/api/billing/webhook', express.raw({ type: '*/*' }), async (req, res) 
         const plan = planFromLine === 'start' ? 'start' : (cg.plan === 'start' ? 'start' : 'premium');
         const number = await nextInvoiceNumber();
         const issuedAt = new Date();
+        const invCurrency = (o.currency || 'czk').toUpperCase();
         const pdfBuffer = await buildInvoicePdf({
           number,
           issuedAt,
@@ -3202,6 +3203,8 @@ app.post('/api/billing/webhook', express.raw({ type: '*/*' }), async (req, res) 
           buyer: { name: cg.name, email: cg.email },
           plan,
           amountCzk,
+          currency: invCurrency,
+          country: cg.country === 'sk' ? 'sk' : 'cz',
         });
         await restInsert(T.invoices, {
           number, caregiver_id: cg.id, email: cg.email, name: cg.name, plan,
@@ -3211,13 +3214,13 @@ app.post('/api/billing/webhook', express.raw({ type: '*/*' }), async (req, res) 
         if (cg.email) {
           await sendMailSafe({
             to: cg.email,
-            ...invoiceMail({ name: cg.name, number, amountCzk, plan }),
+            ...invoiceMail({ name: cg.name, number, amountCzk, plan, currency: invCurrency, country: cg.country === 'sk' ? 'sk' : 'cz' }),
             attachments: [{ filename: `${number}.pdf`, content: pdfBuffer }],
           });
         }
         if (cg.user_id) {
           await createNotification(cg.user_id, {
-            type: 'invoice', title: `Nová faktura ${number}`, body: `${amountCzk.toLocaleString('cs-CZ')} Kč`, link: 'pricing',
+            type: 'invoice', title: `${cg.country === 'sk' ? 'Nová faktúra' : 'Nová faktura'} ${number}`, body: invoiceMoney(amountCzk, invCurrency), link: 'pricing',
           });
         }
         break;
@@ -4481,7 +4484,7 @@ const JS_SK_TRANSLATIONS = [
   ["<p>Údaje uchováváme po dobu trvání smluvního vztahu a následně po dobu vyžadovanou právními předpisy (zpravidla 10 let u daňových dokladů).</p>",
     "<p>Údaje uchovávame počas trvania zmluvného vzťahu a následne po dobu vyžadovanú právnymi predpismi (spravidla 10 rokov pri daňových dokladoch).</p>"],
   ["<p>Máte právo na přístup k údajům, jejich opravu či výmaz, omezení zpracování, přenositelnost, vznesení námitky a podání stížnosti u Úřadu pro ochranu osobních údajů (<a href=\"https://www.uoou.cz\" target=\"_blank\" rel=\"noopener\">uoou.cz</a>).</p>",
-    "<p>Máte právo na prístup k údajom, ich opravu či výmaz, obmedzenie spracovania, prenosnosť, vznesenie námietky a podanie sťažnosti na Úrade na ochranu osobných údajov SR (<a href=\"https://www.dataprotection.gov.sk\" target=\"_blank\" rel=\"noopener\">dataprotection.gov.sk</a>).</p>"],
+    "<p>Máte právo na prístup k údajom, ich opravu či výmaz, obmedzenie spracovania, prenosnosť, vznesenie námietky a podanie sťažnosti na Úrade na ochranu osobných údajov SR (<a href=\"https://www.dataprotection.gov.sk\" target=\"_blank\" rel=\"noopener\">dataprotection.gov.sk</a>) alebo na českom Úrade pre ochranu osobných údajov (<a href=\"https://www.uoou.cz\" target=\"_blank\" rel=\"noopener\">uoou.cz</a>), v ktorého krajine má prevádzkovateľ sídlo.</p>"],
   ["<p>S dotazy ke zpracování osobních údajů se obraťte na <a href=\"mailto:miklasova@zenvoria.cz\">miklasova@zenvoria.cz</a>.</p>",
     "<p>S otázkami k spracovaniu osobných údajov sa obráťte na <a href=\"mailto:miklasova@zenvoria.cz\">miklasova@zenvoria.cz</a>.</p>"],
   ["title:'Obchodní podmínky',upd:'Účinné od: 6. června 2026',lead:'Pravidla používání platformy ZENVORIA, registrace, objednávek péče a odpovědnosti jednotlivých stran.'",
@@ -8546,7 +8549,7 @@ async function nextInvoiceNumber() {
 }
 
 // vygeneruje PDF faktury do Bufferu (v paměti, nic se neukládá na disk)
-function buildInvoicePdf({ number, issuedAt, seller, buyer, plan, amountCzk }) {
+function buildInvoicePdf({ number, issuedAt, seller, buyer, plan, amountCzk, currency, country }) {
   return new Promise((resolve, reject) => {
     try {
       const doc = new PDFDocument({ size: 'A4', margin: 56 });
@@ -8562,54 +8565,59 @@ function buildInvoicePdf({ number, issuedAt, seller, buyer, plan, amountCzk }) {
       const navy = '#0A5A34';
       const muted = '#6C786C';
       const planName = plan === 'start' ? 'START' : 'PREMIUM';
-      const dateStr = issuedAt.toLocaleDateString('cs-CZ');
+      const sk = country === 'sk';
+      const L = sk
+        ? { inv: 'Faktúra č.', seller: 'DODÁVATEĽ', buyer: 'ODBERATEĽ', nonVat: 'Neplatiteľ DPH', issued: 'DÁTUM VYSTAVENIA', method: 'SPÔSOB ÚHRADY', card: 'Platobnou kartou (Stripe)', desc: 'Popis', price: 'Cena', item: `Predplatné ZENVORIA ${planName} — mesačný poplatok`, total: 'Celkom na úhradu', paid: 'Uhradené kartou cez Stripe dňa ', note: 'Tento doklad slúži ako potvrdenie platby za predplatné. Dodávateľ nie je platiteľom DPH, doklad preto neobsahuje DPH.' }
+        : { inv: 'Faktura č.', seller: 'DODAVATEL', buyer: 'ODBĚRATEL', nonVat: 'Neplátce DPH', issued: 'DATUM VYSTAVENÍ', method: 'ZPŮSOB ÚHRADY', card: 'Platební kartou (Stripe)', desc: 'Popis', price: 'Cena', item: `Předplatné ZENVORIA ${planName} — měsíční poplatek`, total: 'Celkem k úhradě', paid: 'Uhrazeno kartou přes Stripe dne ', note: 'Tento doklad slouží jako potvrzení platby za předplatné. Dodavatel není plátcem DPH, doklad proto neobsahuje DPH.' };
+      const money = invoiceMoney(amountCzk, currency);
+      const dateStr = issuedAt.toLocaleDateString(sk ? 'sk-SK' : 'cs-CZ');
 
       doc.fillColor(navy).fontSize(22).font('Bold').text('ZENVORIA', { continued: false });
       doc.moveDown(0.2);
-      doc.fillColor(muted).fontSize(11).font('Regular').text(`Faktura č. ${number}`);
+      doc.fillColor(muted).fontSize(11).font('Regular').text(`${L.inv} ${number}`);
       doc.moveDown(1.2);
       doc.strokeColor(gold).lineWidth(1.5).moveTo(56, doc.y).lineTo(539, doc.y).stroke();
       doc.moveDown(1);
 
       const colTop = doc.y;
-      doc.fillColor(muted).fontSize(9).font('Bold').text('DODAVATEL', 56, colTop);
+      doc.fillColor(muted).fontSize(9).font('Bold').text(L.seller, 56, colTop);
       doc.fillColor('#1E2A22').fontSize(11).font('Regular').text(seller.name || 'ZENVORIA', 56, colTop + 14);
       if (seller.ico) doc.text(`IČO: ${seller.ico}`, 56);
       if (seller.address) doc.text(seller.address, 56);
-      doc.text('Neplátce DPH', 56);
+      doc.text(L.nonVat, 56);
 
-      doc.fillColor(muted).fontSize(9).font('Bold').text('ODBĚRATEL', 300, colTop);
+      doc.fillColor(muted).fontSize(9).font('Bold').text(L.buyer, 300, colTop);
       doc.fillColor('#1E2A22').fontSize(11).font('Regular').text(buyer.name || buyer.email || '', 300, colTop + 14);
       if (buyer.email) doc.text(buyer.email, 300);
 
       doc.moveDown(2);
       const metaY = doc.y + 10;
-      doc.fillColor(muted).fontSize(9).font('Bold').text('DATUM VYSTAVENÍ', 56, metaY);
+      doc.fillColor(muted).fontSize(9).font('Bold').text(L.issued, 56, metaY);
       doc.fillColor('#1E2A22').fontSize(11).font('Regular').text(dateStr, 56, metaY + 14);
-      doc.fillColor(muted).fontSize(9).font('Bold').text('ZPŮSOB ÚHRADY', 300, metaY);
-      doc.fillColor('#1E2A22').fontSize(11).font('Regular').text('Platební kartou (Stripe)', 300, metaY + 14);
+      doc.fillColor(muted).fontSize(9).font('Bold').text(L.method, 300, metaY);
+      doc.fillColor('#1E2A22').fontSize(11).font('Regular').text(L.card, 300, metaY + 14);
 
       doc.moveDown(3);
       const tableY = doc.y;
       doc.rect(56, tableY, 483, 28).fill('#EEF3EC');
       doc.fillColor(navy).fontSize(10).font('Bold')
-        .text('Popis', 66, tableY + 9)
-        .text('Cena', 470, tableY + 9, { width: 60, align: 'right' });
+        .text(L.desc, 66, tableY + 9)
+        .text(L.price, 470, tableY + 9, { width: 60, align: 'right' });
       const rowY = tableY + 40;
       doc.fillColor('#1E2A22').fontSize(11).font('Regular')
-        .text(`Předplatné ZENVORIA ${planName} — měsíční poplatek`, 66, rowY, { width: 380 })
-        .text(`${amountCzk.toLocaleString('cs-CZ')} Kč`, 470, rowY, { width: 60, align: 'right' });
+        .text(L.item, 66, rowY, { width: 380 })
+        .text(money, 470, rowY, { width: 60, align: 'right' });
       doc.moveDown(2);
       doc.strokeColor('#E4EDE2').lineWidth(1).moveTo(56, doc.y).lineTo(539, doc.y).stroke();
       doc.moveDown(0.6);
       doc.fillColor(navy).fontSize(14).font('Bold')
-        .text('Celkem k úhradě', 66, doc.y, { continued: true })
-        .text(`${amountCzk.toLocaleString('cs-CZ')} Kč`, { align: 'right' });
+        .text(L.total, 66, doc.y, { continued: true })
+        .text(money, { align: 'right' });
       doc.moveDown(0.3);
-      doc.fillColor(muted).fontSize(10).font('Regular').text('Uhrazeno kartou přes Stripe dne ' + dateStr + '.', 66);
+      doc.fillColor(muted).fontSize(10).font('Regular').text(L.paid + dateStr + '.', 66);
 
       doc.fontSize(9).fillColor(muted).text(
-        'Tento doklad slouží jako potvrzení platby za předplatné. Dodavatel není plátcem DPH, doklad proto neobsahuje DPH.',
+        L.note,
         56, 740, { width: 483, align: 'center' },
       );
       doc.end();
@@ -8638,6 +8646,8 @@ app.get('/api/invoices/:id/pdf', requireAuth, h(async (req, res) => {
     buyer: { name: inv.name, email: inv.email },
     plan: inv.plan,
     amountCzk: inv.amount_czk,
+    currency: inv.currency,
+    country: String(inv.currency || '').toUpperCase() === 'EUR' ? 'sk' : 'cz',
   });
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Disposition', `attachment; filename="${inv.number}.pdf"`);
@@ -8819,14 +8829,44 @@ app.get('/api/caregivers/me/stats', requireRole('caregiver'), h(async (req, res)
 }));
 
 // ---- e-mail: faktura k předplatnému (PDF v příloze) ----
-function invoiceMail({ name, number, amountCzk, plan }) {
-  const firstName = (name || '').trim().split(/\s+/)[0] || 'pečovatelko';
+/* částka předplatného s měnou: EUR (zenvoria.sk) → „8 €“, jinak „190 Kč“ */
+function invoiceMoney(amount, currency) {
+  const n = Number(amount) || 0;
+  return String(currency || 'CZK').toUpperCase() === 'EUR' ? `${n.toLocaleString('sk-SK')} €` : `${n.toLocaleString('cs-CZ')} Kč`;
+}
+function invoiceMail({ name, number, amountCzk, plan, currency, country }) {
   const planName = plan === 'start' ? 'START' : 'PREMIUM';
+  const money = invoiceMoney(amountCzk, currency);
+  if (country === 'sk') {
+    const firstNameSk = (name || '').trim().split(/\s+/)[0] || 'opatrovateľka';
+    return {
+      subject: `Faktúra ${number} — ZENVORIA ${planName}`,
+      text:
+        `Dobrý deň, ${name || firstNameSk},\n\n` +
+        `v prílohe nájdete faktúru ${number} za predplatné ZENVORIA ${planName} (${money}).\n\n` +
+        'S pozdravom,\nTím ZENVORIA',
+      html: renderEmailLayout({
+        preheader: `Faktúra ${number} k vášmu predplatnému ${planName}.`,
+        title: 'Vaša faktúra',
+        intro: `Dobrý deň, ${firstNameSk}. V prílohe tohto e-mailu nájdete faktúru k práve uhradenému predplatnému ZENVORIA ${planName}.`,
+        bodyHtml: '<p style="margin:0;">Faktúru si môžete kedykoľvek otvoriť alebo vytlačiť z priloženého PDF súboru.</p>',
+        facts: [
+          { label: 'Číslo faktúry', value: number },
+          { label: 'Tarif', value: planName },
+          { label: 'Suma', value: money },
+        ],
+        closingTitle: 'Ďakujeme za dôveru.',
+        closingSubtitle: 'Tím Zenvoria',
+        footerNote: 'Tento e-mail bol odoslaný automaticky po úspešnej platbe predplatného.',
+      }),
+    };
+  }
+  const firstName = (name || '').trim().split(/\s+/)[0] || 'pečovatelko';
   return {
     subject: `Faktura ${number} — ZENVORIA ${planName}`,
     text:
       `Dobrý den, ${name || firstName},\n\n` +
-      `v příloze najdete fakturu ${number} za předplatné ZENVORIA ${planName} (${amountCzk} Kč).\n\n` +
+      `v příloze najdete fakturu ${number} za předplatné ZENVORIA ${planName} (${money}).\n\n` +
       'S pozdravem,\nTým ZENVORIA',
     html: renderEmailLayout({
       preheader: `Faktura ${number} k vašemu předplatnému ${planName}.`,
@@ -8836,7 +8876,7 @@ function invoiceMail({ name, number, amountCzk, plan }) {
       facts: [
         { label: 'Číslo faktury', value: number },
         { label: 'Tarif', value: planName },
-        { label: 'Částka', value: `${amountCzk.toLocaleString('cs-CZ')} Kč` },
+        { label: 'Částka', value: money },
       ],
       closingTitle: 'Děkujeme za důvěru.',
       closingSubtitle: 'Tým Zenvoria',
@@ -8884,15 +8924,17 @@ app.post('/api/billing/checkout', requireRole('caregiver'), h(async (req, res) =
         recurring: { interval: 'month' },
         product_data: {
           name: `ZENVORIA ${planName}`,
-          description: plan === 'start'
-            ? 'Měsíční předplatné pro pečovatelky — základní tarif.'
-            : 'Měsíční předplatné pro pečovatelky — vyšší zobrazení a odznak Premium.',
+          description: cgCountry === 'sk'
+            ? (plan === 'start' ? 'Mesačné predplatné pre opatrovateľky — základný tarif.' : 'Mesačné predplatné pre opatrovateľky — vyššie zobrazenie a odznak Premium.')
+            : (plan === 'start' ? 'Měsíční předplatné pro pečovatelky — základní tarif.' : 'Měsíční předplatné pro pečovatelky — vyšší zobrazení a odznak Premium.'),
         },
       },
     }],
     allow_promotion_codes: true,
-    success_url: `${APP_URL}/#pricing?paid=1&plan=${plan}`,
-    cancel_url: `${APP_URL}/#pricing?canceled=1`,
+    // platební stránka v jazyce a návrat na doménu pečovatelky (slovenská by jinak skončila na .cz nepřihlášená)
+    locale: cgCountry === 'sk' ? 'sk' : 'cs',
+    success_url: `${appUrlFor(cgCountry)}/#pricing?paid=1&plan=${plan}`,
+    cancel_url: `${appUrlFor(cgCountry)}/#pricing?canceled=1`,
     metadata: { caregiver_id: String(cg.id), email, plan },
     subscription_data: { ...(trialDays ? { trial_period_days: trialDays } : {}), metadata: { caregiver_id: String(cg.id), email, plan } },
   });
@@ -8906,7 +8948,8 @@ app.post('/api/billing/portal', requireRole('caregiver'), h(async (req, res) => 
   if (!cg || !cg.stripe_customer_id) return res.status(400).json({ error: 'Žádné aktivní předplatné.' });
   const session = await stripe.billingPortal.sessions.create({
     customer: cg.stripe_customer_id,
-    return_url: `${APP_URL}/#pricing`,
+    locale: cg.country === 'sk' ? 'sk' : 'cs',
+    return_url: `${appUrlFor(cg.country === 'sk' ? 'sk' : 'cz')}/#pricing`,
   });
   res.json({ url: session.url });
 }));
@@ -9912,7 +9955,7 @@ const STATIC_LEGAL_SK_TRANSLATIONS = [
   ['<p>Údaje uchováváme po dobu trvání smluvního vztahu a následně po dobu vyžadovanou právními předpisy nebo legitimním zájmem provozovatele.</p>',
     '<p>Údaje uchovávame počas trvania zmluvného vzťahu a následne po dobu vyžadovanú právnymi predpismi alebo oprávneným záujmom prevádzkovateľa.</p>'],
   ['<p>Máte právo na přístup k údajům, jejich opravu či výmaz, omezení zpracování, přenositelnost, vznesení námitky a podání stížnosti u Úřadu pro ochranu osobních údajů.</p>',
-    '<p>Máte právo na prístup k údajom, ich opravu či výmaz, obmedzenie spracovania, prenosnosť, vznesenie námietky a podanie sťažnosti na Úrade na ochranu osobných údajov SR (<a href="https://www.dataprotection.gov.sk" target="_blank" rel="noopener">dataprotection.gov.sk</a>).</p>'],
+    '<p>Máte právo na prístup k údajom, ich opravu či výmaz, obmedzenie spracovania, prenosnosť, vznesenie námietky a podanie sťažnosti na Úrade na ochranu osobných údajov SR (<a href="https://www.dataprotection.gov.sk" target="_blank" rel="noopener">dataprotection.gov.sk</a>) alebo na českom Úrade pre ochranu osobných údajov (<a href="https://www.uoou.cz" target="_blank" rel="noopener">uoou.cz</a>), v ktorého krajine má prevádzkovateľ sídlo.</p>'],
   ['<p>S dotazy ke zpracování osobních údajů se obraťte na <a href="mailto:miklasova@zenvoria.cz">miklasova@zenvoria.cz</a>.</p>',
     '<p>S otázkami k spracovaniu osobných údajov sa obráťte na <a href="mailto:miklasova@zenvoria.cz">miklasova@zenvoria.cz</a>.</p>'],
   ['<a class="btn" href="/obchodni-podminky">Podmínky</a>\n            <a class="btn" href="/zasady-cookies">Cookies</a>\n            <a class="btn" href="/obchodni-udaje">Obchodní údaje</a>',
