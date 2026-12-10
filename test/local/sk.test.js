@@ -40,6 +40,7 @@ async function assetReady(base) {
   try {
     const home = await assetReady(SK);
     assert.match(home, /<html lang="sk">/); console.log('✓ úvodní stránka na .sk je slovensky (lang="sk")');
+    assert.match(home, /window\.APP_COUNTRY='sk'/); console.log('✓ appka ví, že běží na .sk (APP_COUNTRY)');
     const jsRef = home.match(/src="(\/app\.sk\.min\.js\?v=[^"]+)"/);
     assert.ok(jsRef, 'úvod na .sk načítá app.sk.min.js');
     const js = await (await fetch(SK + jsRef[1])).text();
@@ -65,6 +66,17 @@ async function assetReady(base) {
     assert.match(sm, /<loc>https:\/\/www\.zenvoria\.sk\//); assert.ok(!/zenvoria\.cz|localhost:3101/.test(sm));
     assert.match(await (await fetch(SK + '/robots.txt')).text(), /Sitemap: https:\/\/www\.zenvoria\.sk\/sitemap\.xml/);
     console.log('✓ sitemap a robots.txt na .sk míří na zenvoria.sk');
+    // slovenské adresy stránek
+    let rr = await fetch(SK + '/hledat-peci?x=1', { redirect: 'manual' });
+    assert.equal(rr.status, 301); assert.equal(rr.headers.get('location'), '/hladat-opatrovatelku?x=1');
+    rr = await fetch(SK + '/hladat-opatrovatelku');
+    const searchHtml = await rr.text();
+    assert.equal(rr.status, 200); assert.match(searchHtml, /<html lang="sk">/);
+    assert.match(searchHtml, /<link rel="canonical" href="https:\/\/www\.zenvoria\.sk\/hladat-opatrovatelku">/);
+    assert.ok(!/href="\/(hledat-peci|pruvodce-pece|obchodni-podminky|ochrana-osobnich-udaju|cenik)\b/.test(searchHtml), 'české odkazy na .sk');
+    assert.match(sm, /zenvoria\.sk\/hladat-opatrovatelku</); assert.ok(!/hledat-peci|pruvodce-pece/.test(sm));
+    assert.equal((await fetch(SK + '/obchodne-podmienky')).status, 200);
+    console.log('✓ slovenské adresy stránek (/hladat-opatrovatelku…), české se na .sk přesměrují');
     // poloha pečovatelky se doplní podle obcí její země (úloha běží hned po startu serveru)
     let cgs = [];
     for (let i = 0; i < 50; i++) { cgs = await (await fetch(DB + 'zenvoria_caregivers?id=in.(501,502)')).json(); if (cgs.every((c) => c.lat != null)) break; await wait(200); }
@@ -75,9 +87,12 @@ async function assetReady(base) {
     // česká verze zůstává česky
     await startServer(3101, 'cz');
     const czHome = await assetReady(CZ);
+    assert.match(czHome, /window\.APP_COUNTRY='cz'/);
     const czJsRef = czHome.match(/src="(\/app\.min\.js\?v=[^"]+)"/); assert.ok(czJsRef);
     const czJs = await (await fetch(CZ + czJsRef[1])).text();
     assert.match(czJs, /Hledat pomoc nablízku/); assert.match(czJs, /Kč/);
+    const czSearch = await fetch(CZ + '/hledat-peci', { redirect: 'manual' });
+    assert.equal(czSearch.status, 200); assert.match(await czSearch.text(), /href="\/pruvodce-pece/);
     const r2 = await fetch(CZ + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: CZ }, body: JSON.stringify({ email: 'nikdo@t.cz', password: 'spatne-heslo' }) });
     assert.match((await r2.json()).error, /Nesprávný e-mail nebo heslo/);
     console.log('✓ česká verze zůstala česky (texty, Kč, hlášky)');

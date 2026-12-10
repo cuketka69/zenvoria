@@ -3082,6 +3082,34 @@ app.disable('x-powered-by');
 // pro rychlost za pár řádků kódu. Vynecháno pro SSE stream, kde by komprese bránila okamžitému
 // doručení jednotlivých událostí (bufferovala by je místo rovnou posílat).
 app.use(compression({ filter: (req, res) => (req.path === '/api/stream' ? false : compression.filter(req, res)) }));
+// zenvoria.sk: veřejné stránky mají slovenské adresy. Server je vnitřně převede na stejné stránky jako .cz,
+// české adresy na .sk trvale přesměruje na slovenské (žádný duplicitní obsah pro vyhledávače).
+const SITE_PATHS_SK = [
+  ['/hledat-peci', '/hladat-opatrovatelku'], ['/pecovatelky', '/opatrovatelky'], ['/pecovatelka', '/opatrovatelka'],
+  ['/jak-to-funguje', '/ako-to-funguje'], ['/pruvodce-pece', '/sprievodca-starostlivostou'], ['/cenik', '/cennik'],
+  ['/obchodni-podminky', '/obchodne-podmienky'], ['/ochrana-osobnich-udaju', '/ochrana-osobnych-udajov'], ['/obchodni-udaje', '/obchodne-udaje'],
+];
+function mapSitePath(p, from, to) {
+  for (const pair of SITE_PATHS_SK) { const a = pair[from], b = pair[to]; if (p === a || p.startsWith(a + '/')) return b + p.slice(a.length); }
+  return null;
+}
+/* v HTML/XML pro .sk přepíše odkazy na české cesty (href="/hledat-peci", …zenvoria.sk/pecovatelka/x) na slovenské */
+function skSitePaths(text) {
+  let out = String(text || '');
+  for (const [cz, sk] of SITE_PATHS_SK) {
+    out = out.replace(new RegExp(String.raw`(["'(=>]|zenvoria\.sk|localhost:\d+)` + cz + String.raw`(?=[/"'?#)<\s]|$)`, 'g'), (_m, pre) => pre + sk);
+  }
+  return out;
+}
+app.use((req, res, next) => {
+  if (countryForReq(req) !== 'sk' || req.path.startsWith('/api/')) return next();
+  const qs = req.url.slice(req.path.length);
+  const toSk = mapSitePath(req.path, 0, 1);
+  if (toSk && (req.method === 'GET' || req.method === 'HEAD')) return res.redirect(301, toSk + qs);
+  const toCz = mapSitePath(req.path, 1, 0);
+  if (toCz) req.url = toCz + qs;
+  return next();
+});
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -3727,7 +3755,7 @@ const HOME_SK_TRANSLATIONS = [
 function translateHomeToSk(html) {
   let out = html.replace('<html lang="cs">', '<html lang="sk">');
   for (const [cz, sk] of HOME_SK_TRANSLATIONS) out = out.split(cz).join(sk);
-  return skI18n.translateHtml(out);
+  return skSitePaths(skI18n.translateHtml(out));
 }
 function buildIndexHtml(cssRef, jsRef, country) {
   try {
@@ -3735,8 +3763,10 @@ function buildIndexHtml(cssRef, jsRef, country) {
       .replace(/(href=")\/app\.css(")/g, `$1/${cssRef}?v=${APP_VERSION}$2`)
       .replace(/(src=")\/app\.js(")/g, `$1/${jsRef}?v=${APP_VERSION}$2`);
     if (country === 'sk') html = translateHomeToSk(html);
-    html = html.replace('<script>document.documentElement.classList.add(\'js\');</script>',
-      `<script>document.documentElement.classList.add('js');window.APP_COUNTRY='${country === 'sk' ? 'sk' : 'cz'}';</script>`);
+    // země webu pro appku (ceny tarifů v €/Kč, slovenské adresy…) — vložit na začátek prvního skriptu;
+    // dřív se hledal celý skript doslova a po jeho změně se APP_COUNTRY tiše přestalo vkládat
+    html = html.replace("<script>document.documentElement.classList.add('js');",
+      () => `<script>document.documentElement.classList.add('js');window.APP_COUNTRY='${country === 'sk' ? 'sk' : 'cz'}';`);
     return html;
   } catch (e) {
     return null;
@@ -4039,7 +4069,7 @@ const DEFERRED_SK_TRANSLATIONS = [
 function translateDeferredToSk(html) {
   let out = html;
   for (const [cz, sk] of DEFERRED_SK_TRANSLATIONS) out = out.split(cz).join(sk);
-  return skI18n.translateHtml(out);
+  return skSitePaths(skI18n.translateHtml(out));
 }
 function buildDeferredViewsHtml(country) {
   try {
@@ -6904,7 +6934,7 @@ app.post('/api/verifications/:id/approve', requireRole('admin'), h(async (req, r
       }
     } catch (e) { /* ponech bez plánu */ }
     const slug = await slugFor(v.name, v.loc);
-    await restInsert(T.caregivers, { id: newId, user_id: userId, public_id: genPublicId(), slug, ...data, rating: 0, reviews: 0, plan, plan_status, trial_until, langs: ['Čeština'], price_type: 'hod', day_rate: (v.rate || 0) * 8, radius: 10, km_price: 0, country: userCountry || countryForReq(req) }, { prefer: 'return=minimal' });
+    await restInsert(T.caregivers, { id: newId, user_id: userId, public_id: genPublicId(), slug, ...data, rating: 0, reviews: 0, plan, plan_status, trial_until, langs: [(userCountry || countryForReq(req)) === 'sk' ? 'Slovenština' : 'Čeština'], price_type: 'hod', day_rate: (v.rate || 0) * 8, radius: 10, km_price: 0, country: userCountry || countryForReq(req) }, { prefer: 'return=minimal' });
   }
   await restUpdate(T.verifications, `id=eq.${id}`, { status: 'approved' }, { prefer: 'return=minimal' });
   if (v.email) await notifyMail({ to: v.email, category: 'email', ...verificationResultMail({ name: v.name, approved: true, helper: !v.cert, country: userCountry || countryForReq(req) }) });
@@ -9615,7 +9645,7 @@ function renderSeoPage({ title, description, canonical, ogTitle, ogDescription, 
   if (jsonLdArr.length) html = html.replace('<!--JSONLD-->', () => jsonLdArr.map((j) => `<script type="application/ld+json">${safeJson(j)}</script>`).join(''));
   // náhrada přes funkci — jinak by $& $' apod. v textu z profilu vkládaly kusy šablony
   if (ssrHtml) html = html.replace('<!--SSR_CONTENT-->', () => ssrHtml);
-  return html;
+  return country === 'sk' ? skSitePaths(html) : html;
 }
 const APP_ORIGIN_SK = APP_URL_SK.replace(/\/+$/, '');
 function sendSeoPage(req, res, opts) {
@@ -9944,7 +9974,7 @@ const STATIC_LEGAL_SK_TRANSLATIONS = [
 function translateStaticLegalToSk(html) {
   let out = html;
   for (const [cz, sk] of STATIC_LEGAL_SK_TRANSLATIONS) out = out.split(cz).join(sk);
-  return out;
+  return skSitePaths(out);
 }
 app.get(Object.keys(STATIC_LEGAL_PAGES), h(async (req, res) => {
   let html = '';
@@ -10040,7 +10070,7 @@ app.get('/sitemap.xml', h(async (req, res) => {
     ...publicCities(cgs).map((c) => `<url><loc>${origin}/pecovatelky/${encodeURIComponent(c.slug)}</loc></url>`),
   ].join('');
   res.type('application/xml').setHeader('Cache-Control', 'public, max-age=3600')
-    .send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
+    .send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${countryForReq(req) === 'sk' ? skSitePaths(urls) : urls}</urlset>`);
 }));
 
 app.get('/llms.txt', (_req, res) => {

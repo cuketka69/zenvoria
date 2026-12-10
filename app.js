@@ -213,7 +213,17 @@ async function openOrderDetailByOid(oid){
 }
 /* pro pár veřejných stránek má appka i reálnou (SEO) URL — server pro ně umí vrátit
    indexovatelný obsah bez JS (viz server.js). Ostatní views zůstávají čistě na hashi. */
-function pathForView(v){
+/* na zenvoria.sk mají veřejné stránky slovenské adresy (server je převádí na stejné stránky) */
+const SITE_PATHS_SK=[['/hledat-peci','/hladat-opatrovatelku'],['/pecovatelky','/opatrovatelky'],['/pecovatelka','/opatrovatelka'],['/jak-to-funguje','/ako-to-funguje'],['/pruvodce-pece','/sprievodca-starostlivostou'],['/cenik','/cennik'],['/obchodni-podminky','/obchodne-podmienky'],['/ochrana-osobnich-udaju','/ochrana-osobnych-udajov'],['/obchodni-udaje','/obchodne-udaje']];
+function mapSitePath(p,from,to){
+  if(window.APP_COUNTRY!=='sk'||!p)return p;
+  for(const pair of SITE_PATHS_SK){const a=pair[from],b=pair[to];if(p===a||p.startsWith(a+'/'))return b+p.slice(a.length);}
+  return p;
+}
+const locPath=p=>mapSitePath(p,0,1); // česká cesta → adresa na tomto webu
+const czPath=p=>mapSitePath(p,1,0);  // adresa na tomto webu → česká cesta (interní)
+function pathForView(v){return locPath(pathForViewCz(v));}
+function pathForViewCz(v){
   if(v==='home')return '/';
   if(v==='search')return '/hledat-peci';
   if(v==='howto')return '/jak-to-funguje';
@@ -226,6 +236,7 @@ function pathForView(v){
 /* obrácený směr: podle cesty v adresním řádku při startu pozná appka, který view otevřít */
 let cityFromPath='';
 function viewForPath(pathname){
+  pathname=czPath(pathname);
   if(pathname==='/hledat-peci')return 'search';
   const cityM=/^\/pecovatelky\/([^/]+)\/?$/.exec(pathname);
   if(cityM){cityFromPath=decodeURIComponent(cityM[1]);return 'search';}
@@ -1507,7 +1518,7 @@ function renderHomeVoices(){
 function showHomeVoice(){
   const v=homeVoices[homeVoiceIdx];const fig=document.getElementById('homeVoice');if(!v||!fig)return;
   const text=v.text.length>420?v.text.slice(0,420).replace(/\s+\S*$/,'')+'…':v.text;
-  const cgUrl=v.cg.slug?`/pecovatelka/${encodeURIComponent(v.cg.slug)}`:'#';
+  const cgUrl=v.cg.slug?locPath(`/pecovatelka/${encodeURIComponent(v.cg.slug)}`):'#';
   fig.innerHTML=`<blockquote class="zv-voice-q">${esc(text)}</blockquote>
     <figcaption class="zv-voice-by"><span class="zv-voice-stars" aria-label="${v.stars} z 5 hvězdiček">${'★'.repeat(v.stars)}${'☆'.repeat(5-v.stars)}</span>
     <span>${esc(v.fam)} o pečovatelce <a href="${cgUrl}" onclick="event.preventDefault();openProfile(${Number(v.cg.id)})">${esc(shortName(v.cg.name))}</a></span></figcaption>`;
@@ -1825,7 +1836,7 @@ function renderCareCompareBar(){
 }
 function openCareCompare(){
   const rows=CARE_COMPARE_IDS.map(id=>cg(id)).filter(Boolean);if(rows.length<2){toast('Vyberte alespoň dvě pečovatelky.','info');return;}
-  const fields=[['Hodnocení',c=>`${c.rating} / 5 (${c.reviews})`],['Praxe',c=>`${c.exp} let`],['Lokalita',c=>esc(c.loc)],['Cena',c=>`${c.rate} Kč / hod`],['Dojezd',c=>c.radius?`${c.radius} km`:'neuvedeno'],['Jazyky',c=>(c.langs||[]).map(esc).join(', ')],['Služby',c=>c.services.map(sName).join(', ')]];
+  const fields=[['Hodnocení',c=>`${c.rating} / 5 (${c.reviews})`],['Praxe',c=>`${c.exp} let`],['Lokalita',c=>esc(c.loc)],['Cena',c=>`${c.rate} Kč / hod`],['Dojezd',c=>c.radius?`${c.radius} km`:'neuvedeno'],['Jazyky',c=>(c.langs||[]).map(l=>esc(langName(l))).join(', ')],['Služby',c=>c.services.map(sName).join(', ')]];
   document.getElementById('careCompareContent').innerHTML=`<div class="care-compare-grid" style="--care-compare-cols:${rows.length}"><div></div>${rows.map(c=>`<div class="care-compare-person">${avaHtml(c.init,c.photo)}<b>${esc(c.name)}</b></div>`).join('')}${fields.map(([label,get])=>`<div class="care-compare-label">${label}</div>${rows.map(c=>`<div>${get(c)}</div>`).join('')}`).join('')}<div></div>${rows.map(c=>`<div><button class="btn btn-gold btn-block" onclick="closeCareCompare();openProfile(${c.id})">Zobrazit profil</button></div>`).join('')}</div>`;
   document.getElementById('careCompareModal').classList.add('open');document.body.style.overflow='hidden';
 }
@@ -1863,7 +1874,7 @@ async function openProfile(id,fromPop){
           <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
             ${cgBadges(c)}
             ${c.cert?`<span class="chip">${capSVG()} Ověřené vzdělání</span>`:''}
-            ${(c.langs||[]).map(l=>`<span class="chip plang">${speechSVG()} <span class="plang-full">${esc(l)}</span><span class="plang-short">${esc(langAbbr(l))}</span></span>`).join('')}
+            ${(c.langs||[]).map(l=>`<span class="chip plang">${speechSVG()} <span class="plang-full">${esc(langName(l))}</span><span class="plang-short">${esc(langAbbr(l))}</span></span>`).join('')}
           </div>
         </div>
         ${favHeartHTML(c.id,'fav-heart-lg')}
@@ -7137,6 +7148,9 @@ const cgProfile={
 const LANGUAGES=['Čeština','Slovenština','Angličtina','Němčina','Ukrajinština','Ruština','Polština','Vietnamština'];
 const LANG_ABBR={'Čeština':'CZ','Slovenština':'SK','Angličtina':'EN','Němčina':'DE','Ukrajinština':'UA','Ruština':'RU','Polština':'PL','Vietnamština':'VN'};
 const langAbbr=l=>LANG_ABBR[l]||String(l||'').slice(0,2).toUpperCase();
+/* názvy jazyků jsou uložená data (česky); na zenvoria.sk se jen zobrazí slovensky */
+const LANG_NAMES_SK={'Čeština':'Čeština','Slovenština':'Slovenčina','Angličtina':'Angličtina','Němčina':'Nemčina','Ukrajinština':'Ukrajinčina','Ruština':'Ruština','Polština':'Poľština','Vietnamština':'Vietnamčina'};
+const langName=l=>(window.APP_COUNTRY==='sk'&&LANG_NAMES_SK[l])||l;
 let CG_REQUESTS=[];
 let FAMILY_REVIEWS=[];
 let INVOICES=[];
@@ -7675,12 +7689,12 @@ function renderCgLangChips(){
   const toggle=document.getElementById('cpLangToggle');
   if(!wrap||!summary||!picker||!toggle)return;
   if(!Array.isArray(cgProfile.langs))cgProfile.langs=[];
-  summary.textContent=cgProfile.langs.length?cgProfile.langs.join(', '):'Žádný jazyk není vybraný';
+  summary.textContent=cgProfile.langs.length?cgProfile.langs.map(langName).join(', '):'Žádný jazyk není vybraný';
   picker.hidden=!cgLangPickerOpen;
   toggle.textContent=cgLangPickerOpen?'Zavřít výběr':'Změnit jazyk';
   toggle.setAttribute('aria-expanded',cgLangPickerOpen?'true':'false');
   wrap.innerHTML=LANGUAGES.map(l=>
-    `<button type="button" class="cg-serv ${cgProfile.langs.includes(l)?'on':''}" onclick="toggleCgLang('${l}')">${esc(l)}</button>`).join('');
+    `<button type="button" class="cg-serv ${cgProfile.langs.includes(l)?'on':''}" onclick="toggleCgLang('${l}')">${esc(langName(l))}</button>`).join('');
 }
 function toggleCgLangPicker(){
   cgLangPickerOpen=!cgLangPickerOpen;
@@ -7711,7 +7725,7 @@ function syncCgPreview(){
   if(cnt&&bioEl)cnt.textContent=`${bioEl.value.length} / 500`;
   const priceHTML=priceType==='indiv'?'<b>Individuální</b>':(priceType==='den'?`<b>${(+rate).toLocaleString('cs-CZ')} Kč</b> <span>/ den</span>`:`<b>${rate} Kč</b> <span>/ hod</span>`);
   const servs=cgProfile.services.map(s=>`<span class="chip svc-chip">${sName(s)}</span>`).join('');
-  const langs=(cgProfile.langs||[]).map(l=>`<span class="lang-abbr" title="${esc(l)}">${esc(langAbbr(l))}</span>`).join('');
+  const langs=(cgProfile.langs||[]).map(l=>`<span class="lang-abbr" title="${esc(langName(l))}">${esc(langAbbr(l))}</span>`).join('');
   const photo=cgProfile.photo||auth.photo||null;
   if(!photo)updateCgAvatar();
   const socHTML=`<div class="care-soc">
@@ -9691,7 +9705,7 @@ async function initApp(){
   let deep='';
   try{deep=(location.hash||'').replace(/^#/,'').split('?')[0];}catch(e){}
   let pathname='';
-  try{pathname=location.pathname||'';}catch(e){}
+  try{pathname=czPath(location.pathname||'');}catch(e){}
   const slugMatch=/^\/pecovatelka\/([^/]+)\/?$/.exec(pathname);
   const pathView=viewForPath(pathname);
   if(cityFromPath){
