@@ -170,6 +170,7 @@ mobile/android/app/*.iml
 /*.png
 !/icon-192.png
 !/icon-512.png
+!/favicon-48.png
 # Interní dokumenty a podklady, které nepatří do veřejného repozitáře
 /*.docx
 /security_best_practices_report.md
