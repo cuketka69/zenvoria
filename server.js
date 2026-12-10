@@ -14,6 +14,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const bcrypt = require('bcryptjs');
 const compression = require('compression');
+const skI18n = require('./sk-i18n'); // slovenský slovník pro zenvoria.sk (i18n/sk.json)
 const PDFDocument = require('pdfkit');
 const sharp = require('sharp');
 const sanitizeHtml = require('sanitize-html');
@@ -3203,6 +3204,13 @@ app.post('/api/billing/webhook', express.raw({ type: '*/*' }), async (req, res) 
 });
 
 app.use(express.json({ limit: '30mb' }));
+// zenvoria.sk: hlášky a upozornění ze serveru (česky v kódu) přeložit slovníkem i18n/sk.json
+app.use((req, res, next) => {
+  if (countryForReq(req) !== 'sk' || !req.path.startsWith('/api/')) return next();
+  const json = res.json.bind(res);
+  res.json = (body) => json(skI18n.translateValue(body));
+  return next();
+});
 app.use(cookieParser());
 /* ZÁMEK PRO SDÍLENÉ ZÁZNAMY V SETTINGS — sdílená péče, plány péče, záznamy a přílohy návštěv, deník péče,
    push odběry… jsou uložené jako pole v jednom řádku settings a zapisují se stylem „načti → uprav → ulož“.
@@ -3478,6 +3486,10 @@ app.post('/api/presence/chat', requireAuth, h(async (req, res) => {
 // zbytek appky (deferred-views.html, app.js) čeká na další fázi lokalizace (viz plán SK verze);
 // jde o doslovná nahrazení celých frází v rámci index.html, ne o obecnou i18n vrstvu
 const HOME_SK_TRANSLATIONS = [
+  // posuvník ceny ve vyhledávání: eura místo Kč (sazby slovenských opatrovateliek)
+  ['<b id="priceMaxVal">600 K&#269;</b>', '<b id="priceMaxVal">25 €</b>'],
+  ['min="150" max="600" step="10" value="600"', 'min="5" max="25" step="1" value="25"'],
+  ["innerHTML=this.value+' K&#269;'", "innerHTML=this.value+' €'"],
   // pečovatelky vs. pomocnice (bez certifikátu)
   ['<b>Pečovatelky</b><span>s certifikátem, i odborná péče</span>', '<b>Opatrovateľky</b><span>s certifikátom, aj odborná starostlivosť</span>'],
   ['<b>Pomoc nablízku</b><span>úklid, nákupy, povídání, doprovod</span>', '<b>Pomoc nablízku</b><span>upratovanie, nákupy, rozhovor, sprievod</span>'],
@@ -3715,7 +3727,7 @@ const HOME_SK_TRANSLATIONS = [
 function translateHomeToSk(html) {
   let out = html.replace('<html lang="cs">', '<html lang="sk">');
   for (const [cz, sk] of HOME_SK_TRANSLATIONS) out = out.split(cz).join(sk);
-  return out;
+  return skI18n.translateHtml(out);
 }
 function buildIndexHtml(cssRef, jsRef, country) {
   try {
@@ -4027,7 +4039,7 @@ const DEFERRED_SK_TRANSLATIONS = [
 function translateDeferredToSk(html) {
   let out = html;
   for (const [cz, sk] of DEFERRED_SK_TRANSLATIONS) out = out.split(cz).join(sk);
-  return out;
+  return skI18n.translateHtml(out);
 }
 function buildDeferredViewsHtml(country) {
   try {
@@ -4370,7 +4382,17 @@ const JS_SK_TRANSLATIONS = [
   ["if(name.split(/\\s+/).filter(Boolean).length<2){verifyError(err,'Zadejte celé jméno a příjmení.');return false;}",
     "if(name.split(/\\s+/).filter(Boolean).length<2){verifyError(err,'Zadajte celé meno a priezvisko.');return false;}"],
   ["if(!g('vfLoc')){verifyError(err,'Zadejte lokalitu (město nebo okres).');return false;}", "if(!g('vfLoc')){verifyError(err,'Zadajte lokalitu (mesto alebo okres).');return false;}"],
-  ["if(!rate||rate<150){verifyError(err,'Zadejte platnou hodinovou sazbu (min. 150 Kč).');return false;}", "if(!rate||rate<150){verifyError(err,'Zadajte platnú hodinovú sadzbu (min. 150 Kč).');return false;}"],
+  ["if(!rate||rate<150){verifyError(err,'Zadejte platnou hodinovou sazbu (min. 150 Kč).');return false;}", "if(!rate||rate<6){verifyError(err,'Zadajte platnú hodinovú sadzbu (min. 6 €).');return false;}"],
+  // slovenské tvary číslovek (krátké tvary bez diakritiky slovník nezachytí)
+  ["const unit=minutes===1?'minuta':(minutes>=2&&minutes<=4?'minuty':'minut');", "const unit=minutes===1?'minúta':(minutes>=2&&minutes<=4?'minúty':'minút');"],
+  ["${added.length===1?'den':(added.length<5?'dny':'dní')} volna.", "${added.length===1?'deň':(added.length<5?'dni':'dní')} voľna."],
+  ["const w=h===1?'hodina':((h>=2&&h<=4)?'hodiny':'hodin');", "const w=h===1?'hodina':((h>=2&&h<=4)?'hodiny':'hodín');"],
+  ["o.textContent===h+' hodin'", "o.textContent===h+' hodín'"],
+  ["c=>`${c.exp} let`]", "c=>`${c.exp} rokov`]"],
+  ["${c.exp} let praxe", "${c.exp} rokov praxe"],
+  ["${v.exp} let praxe", "${v.exp} rokov praxe"],
+  // ceny na Slovensku v eurech: jemnější krok posuvníku ceny
+  ["el.min=min;el.max=max;el.step=10;", "el.min=min;el.max=max;el.step=1;"],
   ["if(!isPhone(phone)){verifyError(err,'Zadejte platné telefonní číslo.');return false;}", "if(!isPhone(phone)){verifyError(err,'Zadajte platné telefónne číslo.');return false;}"],
   ["if(!docNum){verifyError(err,'Zadejte číslo dokladu totožnosti.');return false;}", "if(!docNum){verifyError(err,'Zadajte číslo dokladu totožnosti.');return false;}"],
   ["if(!verifyIdFrontName){verifyError(err,'Nahrajte prosím přední stranu dokladu totožnosti.');return false;}", "if(!verifyIdFrontName){verifyError(err,'Nahrajte prosím prednú stranu dokladu totožnosti.');return false;}"],
@@ -4560,7 +4582,9 @@ const JS_SK_TRANSLATIONS = [
 function translateAppJsToSk(src) {
   let out = src;
   for (const [cz, sk] of JS_SK_TRANSLATIONS) out = out.split(cz).join(sk);
-  return out;
+  // formát čísel a dat slovensky (názvy měsíců, dnů)
+  out = out.split("'cs-CZ'").join("'sk-SK'").split('"cs-CZ"').join('"sk-SK"');
+  return skI18n.translateJs(out);
 }
 function writeAppJsSk(src) {
   try { fs.writeFileSync(path.join(__dirname, 'app.sk.js'), translateAppJsToSk(src)); } catch (e) { console.warn('[zenvoria] nelze zapsat app.sk.js:', e.message); }
@@ -9546,6 +9570,12 @@ const ORG_JSON_LD = {
   description: 'ZENVORIA propojuje rodiny s prověřenými a certifikovanými pečovatelkami o seniory v Česku.',
   areaServed: 'CZ',
 };
+const ORG_JSON_LD_SK = {
+  ...ORG_JSON_LD,
+  url: `${APP_URL_SK.replace(/\/+$/, '')}/`,
+  description: 'ZENVORIA spája rodiny s preverenými a certifikovanými opatrovateľkami seniorov na Slovensku.',
+  areaServed: 'SK',
+};
 // vytáhne obsah <div class="view" id="viewId">...</div> ze statického HTML (počítáním
 // otevírajících/zavírajících <div>, ne regexem přes celý blok — kvůli vnořeným divům)
 function extractViewHtml(html, viewId) {
@@ -9597,6 +9627,9 @@ function sendSeoPage(req, res, opts) {
     if (o.skTitle) o.title = o.skTitle;
     if (o.skDescription) o.description = o.skDescription;
     if (o.canonical && o.canonical.startsWith(APP_ORIGIN)) o.canonical = APP_ORIGIN_SK + o.canonical.slice(APP_ORIGIN.length);
+    // popis firmy pro vyhledávače: Slovensko místo Česka
+    const skLd = (j) => (j === ORG_JSON_LD ? ORG_JSON_LD_SK : j);
+    if (Array.isArray(o.jsonLd)) o.jsonLd = o.jsonLd.map(skLd); else if (o.jsonLd) o.jsonLd = skLd(o.jsonLd);
   }
   const html = renderSeoPage({ ...o, country });
   if (html) return res.type('html').send(html);
@@ -9957,7 +9990,8 @@ app.get('/pecovatelka/:slug', h(async (req, res) => {
   });
 }));
 
-app.get('/robots.txt', (_req, res) => {
+app.get('/robots.txt', (req, res) => {
+  const origin = countryForReq(req) === 'sk' ? APP_ORIGIN_SK : APP_ORIGIN;
   res.type('text/plain').send(
 `User-agent: *
 Allow: /
@@ -9985,7 +10019,7 @@ Allow: /
 
 Disallow: /api/
 
-Sitemap: ${APP_ORIGIN}/sitemap.xml
+Sitemap: ${origin}/sitemap.xml
 `);
 });
 
@@ -9999,10 +10033,11 @@ app.get('/sitemap.xml', h(async (req, res) => {
   const guidePaths = ['/pruvodce-pece', ...guideSlugs.map(slug => `/pruvodce-pece/${slug}`)];
   const staticPaths = ['/', '/hledat-peci', '/jak-to-funguje', ...guidePaths, '/cenik', '/obchodni-udaje', '/ochrana-osobnich-udaju', '/obchodni-podminky', '/zasady-cookies'];
   const cgs = await getPublicCaregivers(countryForReq(req));
+  const origin = countryForReq(req) === 'sk' ? APP_ORIGIN_SK : APP_ORIGIN;
   const urls = [
-    ...staticPaths.map((p) => `<url><loc>${APP_ORIGIN}${p}</loc></url>`),
-    ...cgs.filter((c) => c.slug).map((c) => `<url><loc>${APP_ORIGIN}/pecovatelka/${encodeURIComponent(c.slug)}</loc></url>`),
-    ...publicCities(cgs).map((c) => `<url><loc>${APP_ORIGIN}/pecovatelky/${encodeURIComponent(c.slug)}</loc></url>`),
+    ...staticPaths.map((p) => `<url><loc>${origin}${p}</loc></url>`),
+    ...cgs.filter((c) => c.slug).map((c) => `<url><loc>${origin}/pecovatelka/${encodeURIComponent(c.slug)}</loc></url>`),
+    ...publicCities(cgs).map((c) => `<url><loc>${origin}/pecovatelky/${encodeURIComponent(c.slug)}</loc></url>`),
   ].join('');
   res.type('application/xml').setHeader('Cache-Control', 'public, max-age=3600')
     .send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);

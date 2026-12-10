@@ -1,0 +1,71 @@
+// Slovenská verze (zenvoria.sk): v aplikaci, úvodní stránce a odložených pohledech nesmí zůstat čeština,
+// ceny jsou v eurech, hlášky serveru jsou slovensky, sitemap/robots míří na .sk; česká verze zůstává česky.
+const { spawn } = require('child_process');
+const path = require('path'), assert = require('assert/strict');
+const root = process.argv[2] || path.resolve(__dirname, '..', '..'), here = __dirname;
+const procs = []; const kill = () => procs.forEach((p) => { try { p.kill(); } catch {} }); process.on('exit', kill);
+const DB = 'http://127.0.0.1:54329/rest/v1/', SK = 'http://localhost:3100', CZ = 'http://localhost:3101';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// písmena, která slovenština nemá; jména osob a vlastní jména jsou povolená
+const CZ_ONLY = /[řůěŘŮĚ]/;
+const ALLOWED = [/Dvořáková/, /Němčina/, /Čeština|Slovenština|Angličtina|Ukrajinština|Ruština|Polština|Vietnamština/];
+function czechLeft(text) {
+  text = text.replace(/<!--[\s\S]*?-->/g, ''); // komentáře v HTML návštěvník nevidí
+  const frags = text.match(/[^'"`<>{}\n;]*[řůěŘŮĚ][^'"`<>{}\n;]*/g) || [];
+  return [...new Set(frags.map((f) => f.trim()))].filter((f) => f && !f.startsWith('!--') && !ALLOWED.some((re) => re.test(f)));
+}
+async function startServer(port, country) {
+  const env = { ...process.env, PORT: String(port), SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: CZ, RESEND_API_KEY: '', DEFAULT_COUNTRY: country };
+  procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
+  for (let i = 0; i < 150; i++) { try { if ((await fetch(`http://localhost:${port}/api/health`)).ok) return; } catch {} await wait(200); }
+  throw new Error('server neběží');
+}
+async function assetReady(base) {
+  // minifikace běží po startu na pozadí — počkej, až úvodní stránka odkazuje na .min.js
+  for (let i = 0; i < 150; i++) { const h = await (await fetch(base + '/')).text(); if (/\.min\.js\?v=/.test(h)) return h; await wait(200); }
+  throw new Error('assety se neminifikovaly');
+}
+(async () => {
+  procs.push(spawn(process.execPath, [path.join(here, 'fake_postgrest.js'), root, '54329'], { stdio: 'ignore' }));
+  for (let i = 0; i < 50; i++) { try { await fetch(DB + 'zenvoria_users'); break; } catch { await wait(100); } }
+  await startServer(3100, 'sk');
+  try {
+    const home = await assetReady(SK);
+    assert.match(home, /<html lang="sk">/); console.log('✓ úvodní stránka na .sk je slovensky (lang="sk")');
+    const jsRef = home.match(/src="(\/app\.sk\.min\.js\?v=[^"]+)"/);
+    assert.ok(jsRef, 'úvod na .sk načítá app.sk.min.js');
+    const js = await (await fetch(SK + jsRef[1])).text();
+    let left = czechLeft(js);
+    assert.deepEqual(left, [], 'čeština v app.sk.min.js: ' + left.slice(0, 10).join(' | '));
+    console.log('✓ v aplikaci (app.sk.min.js) nezůstal žádný český text');
+    assert.ok(!/Kč/.test(js), 'v app.sk.min.js zůstalo „Kč“'); assert.match(js, /€/);
+    assert.ok(/<6\)return verifyError\(\w+,"Zadajte platnú hodinovú sadzbu \(min\. 6 €/.test(js), 'minimální sazba 6 €');
+    console.log('✓ ceny v eurech, minimální sazba 6 €');
+    assert.ok(!js.includes("'cs-CZ'"), 'formát dat/čísel má být sk-SK'); console.log('✓ data a čísla ve slovenském formátu (sk-SK)');
+    // jazyky v profilu jsou uložená data — musí zůstat stejné klíče jako v české verzi
+    assert.ok(js.includes('LANGUAGES=["Čeština","Slovenština"'), 'seznam jazyků v SK verzi'); console.log('✓ hodnoty jazyků (data) zůstaly beze změny');
+    left = czechLeft(home.replace(/<script\b[\s\S]*?<\/script>/g, ''));
+    assert.deepEqual(left, [], 'čeština na úvodní stránce: ' + left.slice(0, 10).join(' | '));
+    const def = await (await fetch(SK + '/deferred-views.html')).text();
+    left = czechLeft(def.replace(/<script\b[\s\S]*?<\/script>/g, ''));
+    assert.deepEqual(left, [], 'čeština v odložených pohledech: ' + left.slice(0, 10).join(' | '));
+    console.log('✓ úvodní stránka i ostatní obrazovky bez češtiny');
+    const r = await fetch(SK + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: SK }, body: JSON.stringify({ email: 'nikdo@t.cz', password: 'spatne-heslo' }) });
+    const err = (await r.json()).error;
+    assert.ok(err && !CZ_ONLY.test(err) && /Nesprávn/.test(err), 'hláška serveru: ' + err); console.log('✓ hláška serveru je slovensky:', err);
+    const sm = await (await fetch(SK + '/sitemap.xml')).text();
+    assert.match(sm, /<loc>https:\/\/www\.zenvoria\.sk\//); assert.ok(!/zenvoria\.cz|localhost:3101/.test(sm));
+    assert.match(await (await fetch(SK + '/robots.txt')).text(), /Sitemap: https:\/\/www\.zenvoria\.sk\/sitemap\.xml/);
+    console.log('✓ sitemap a robots.txt na .sk míří na zenvoria.sk');
+    // česká verze zůstává česky
+    await startServer(3101, 'cz');
+    const czHome = await assetReady(CZ);
+    const czJsRef = czHome.match(/src="(\/app\.min\.js\?v=[^"]+)"/); assert.ok(czJsRef);
+    const czJs = await (await fetch(CZ + czJsRef[1])).text();
+    assert.match(czJs, /Hledat pomoc nablízku/); assert.match(czJs, /Kč/);
+    const r2 = await fetch(CZ + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: CZ }, body: JSON.stringify({ email: 'nikdo@t.cz', password: 'spatne-heslo' }) });
+    assert.match((await r2.json()).error, /Nesprávný e-mail nebo heslo/);
+    console.log('✓ česká verze zůstala česky (texty, Kč, hlášky)');
+    console.log('\nVŠE PROŠLO'); kill(); process.exit(0);
+  } catch (e) { console.error('✗', e.message); kill(); process.exit(1); }
+})();
