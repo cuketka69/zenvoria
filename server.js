@@ -2938,7 +2938,8 @@ function trustedRequestOrigin(req) {
   if (!raw) return false;
   try {
     const incoming = new URL(raw).origin;
-    return incoming === new URL(APP_URL).origin;
+    // web běží na dvou doménách (zenvoria.cz i zenvoria.sk) — obě jsou „naše“; jinak by na .sk padala každá akce přihlášeného
+    return incoming === new URL(APP_URL).origin || incoming === new URL(APP_URL_SK).origin;
   } catch {
     return false;
   }

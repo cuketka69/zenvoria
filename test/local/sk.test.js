@@ -49,8 +49,28 @@ async function assetReady(base) {
       { baseSlug: 'jak-najit-pecovatelku', title: 'Ako nájsť opatrovateľku', category: 'Bezpečie doma', lead: 'Úvod po slovensky.', body: '<p>Text článku po slovensky.</p>' },
     ] },
   ]);
+  const hash = require(path.join(root, 'node_modules/bcryptjs')).hashSync('Heslo123', 8);
+  await post('zenvoria_users', [{ id: 'uSKf', email: 'rodina@t.sk', password_hash: hash, name: 'Rodina Slovenská', role: 'family', status: 'active', email_verified: true, country: 'sk' }]);
   await startServer(3100, 'sk');
   try {
+    // přihlášený uživatel na zenvoria.sk smí odesílat požadavky (kontrola původu zná obě domény)
+    {
+      const jar = {};
+      const reqAs = async (p, origin, method = 'POST', body) => {
+        const headers = { 'Content-Type': 'application/json', Origin: origin, Cookie: Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ') };
+        if (jar.zv_csrf) headers['X-CSRF-Token'] = decodeURIComponent(jar.zv_csrf);
+        const r = await fetch(SK + p, { method, headers, body: body ? JSON.stringify(body) : undefined });
+        for (const c of r.headers.getSetCookie()) { const [kv] = c.split(';'); const i = kv.indexOf('='); jar[kv.slice(0, i)] = kv.slice(i + 1); }
+        return { status: r.status, text: await r.text() };
+      };
+      let r = await reqAs('/api/auth/login', 'https://www.zenvoria.sk', 'POST', { email: 'rodina@t.sk', password: 'Heslo123' });
+      assert.equal(r.status, 200, r.text);
+      r = await reqAs('/api/auth/logout', 'https://evil.example', 'POST');
+      assert.equal(r.status, 403, 'cizí původ musí zůstat zakázaný');
+      r = await reqAs('/api/auth/logout', 'https://www.zenvoria.sk', 'POST');
+      assert.equal(r.status, 200, 'požadavek z www.zenvoria.sk: ' + r.text);
+      console.log('✓ přihlášený na zenvoria.sk může odesílat požadavky; cizí původ je dál zakázaný');
+    }
     // články na .sk: jen ty se slovenskou verzí, slovensky, slovenská adresa; statistika k českému článku
     const ga = await (await fetch(SK + '/api/guide-articles')).json();
     assert.equal(ga.articles.length, 1, 'na .sk jen přeložené články: ' + JSON.stringify(ga.articles.map((a) => a.slug)));
