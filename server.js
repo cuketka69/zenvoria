@@ -9120,7 +9120,7 @@ function sanitizeGuideArticlesSk(value) {
     if (!baseSlug || out.some((x) => x.baseSlug === baseSlug)) continue;
     const [a] = sanitizeGuideArticles([{ ...raw, published: true }]) || [];
     if (!a) continue;
-    out.push({ baseSlug, slug: a.slug, title: a.title, lead: a.lead, body: a.body, seoTitle: a.seoTitle, seoDescription: a.seoDescription, category: a.category, author: a.author, image: a.image });
+    out.push({ baseSlug, slug: a.slug, title: a.title, lead: a.lead, body: a.body, seoTitle: a.seoTitle, seoDescription: a.seoDescription, category: a.category, author: a.author, image: a.image, publishedAt: sanitizedIsoDate(raw.publishedAt) || '', updatedAt: sanitizedIsoDate(raw.updatedAt) || '' });
   }
   return out;
 }
@@ -9149,6 +9149,7 @@ async function loadGuideForReq(req) {
       ...a, slug: t.slug, baseSlug: a.slug, title: t.title, lead: t.lead, body: t.body,
       seoTitle: t.seoTitle, seoDescription: t.seoDescription, category: t.category,
       author: t.author || a.author, image: t.image || a.image, time: guideReadingTimeLabelSk(a.time),
+      ...(t.publishedAt ? { publishedAt: t.publishedAt } : {}), ...(t.updatedAt ? { updatedAt: t.updatedAt } : {}),
       relatedSlugs: (a.relatedSlugs || []).map((x) => byBase.get(x) && byBase.get(x).slug).filter(Boolean), revisions: [],
     });
     if (allowedCz.has(a.category) && !categories.includes(t.category)) categories.push(t.category);
