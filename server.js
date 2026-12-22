@@ -3600,7 +3600,17 @@ const HOME_SK_TRANSLATIONS = [
   ["aria-label=\"Další hodnocení\"", "aria-label=\"Ďalšie hodnotenie\""],
   // redesign úvodní stránky (2026-11) — musí být před obecnými kratšími frázemi
   ["<span>Péče, která</span>", "<span>Starostlivosť, ktorá</span>"],
-  ["Ověřené pečovatelky pro vaše blízké. Doklady i reference kontrolujeme za vás a po každé návštěvě uvidíte v deníku péče, jak se váš blízký měl.", "Overené opatrovateľky pre vašich blízkych. Doklady aj referencie kontrolujeme za vás a po každej návšteve uvidíte v denníku starostlivosti, ako sa váš blízky mal."],
+  ["Ověřené pečovatelky i Pomoc nablízku pro vaši rodinu. Doklady kontrolujeme za vás a po každé návštěvě uvidíte v deníku péče, jak se váš blízký měl.", "Overené opatrovateľky aj Pomoc nablízku pre vašu rodinu. Doklady kontrolujeme za vás a po každej návšteve uvidíte v denníku starostlivosti, ako sa váš blízky mal."],
+  // sekce Vzdělání a partneři
+  ["<h2 id=\"zvEduTitle\" class=\"zv-sec-title\">Vzdělání a partneři</h2>", "<h2 id=\"zvEduTitle\" class=\"zv-sec-title\">Vzdelanie a partneri</h2>"],
+  ["<h3>Vzdělání</h3>", "<h3>Vzdelanie</h3>"],
+  ["<p>Odbornou péči u nás nabízejí jen pečovatelky, které svou kvalifikaci doložily.</p>", "<p>Odbornú starostlivosť u nás ponúkajú len opatrovateľky, ktoré svoju kvalifikáciu doložili.</p>"],
+  ["<li>Každé osvědčení má uvedený kurz i školu, která ho vydala.</li>", "<li>Každé osvedčenie má uvedený kurz aj školu, ktorá ho vydala.</li>"],
+  ["<li>Doklad zkontrolujeme dřív, než profil zveřejníme.</li>", "<li>Doklad skontrolujeme skôr, než profil zverejníme.</li>"],
+  ["<li>Lidé z Pomoci nablízku mají ověřenou totožnost. Když si doplní kurz, mohou se stát pečovatelkami.</li>", "<li>Ľudia z Pomoci nablízku majú overenú totožnosť. Keď si doplnia kurz, môžu sa stať opatrovateľkami.</li>"],
+  ["<h3>Partneři</h3>", "<h3>Partneri</h3>"],
+  ["<p>Chceme spolupracovat se školami, pořadateli kurzů a organizacemi, které pomáhají seniorům a jejich rodinám. Patříte k nim? Ozvěte se nám.</p>", "<p>Chceme spolupracovať so školami, organizátormi kurzov a organizáciami, ktoré pomáhajú seniorom a ich rodinám. Patríte k nim? Ozvite sa nám.</p>"],
+  [">Stát se partnerem</a>", ">Stať sa partnerom</a>"],
   ["alt=\"Pečovatelka drží za ruku starší paní v obývacím pokoji\"", "alt=\"Opatrovateľka drží za ruku staršiu pani v obývačke\""],
   [">Průvodce péčí<", ">Sprievodca starostlivosťou<"],
   ["<b>Ověřené pečovatelky</b><span>Kontrolujeme doklady, vzdělání i reference.</span>", "<b>Overené opatrovateľky</b><span>Kontrolujeme doklady, vzdelanie aj referencie.</span>"],
@@ -3682,7 +3692,7 @@ const HOME_SK_TRANSLATIONS = [
   // hodnoty
   ['Péčí s lidskostí.', 'Starostlivosťou s ľudskosťou.'],
   // patička
-  ['Péče s lidskostí. Ověřené pečovatelky pro vaše blízké — bezpečně, rychle a s důvěrou.', 'Starostlivosť s ľudskosťou. Overené opatrovateľky pre vašich blízkych — bezpečne, rýchlo a s dôverou.'],
+  ['Péče s lidskostí. Ověřené pečovatelky i Pomoc nablízku — bezpečně, rychle a s důvěrou.', 'Starostlivosť s ľudskosťou. Overené opatrovateľky aj Pomoc nablízku — bezpečne, rýchlo a s dôverou.'],
   ['<h5>Odkazy</h5>', '<h5>Odkazy</h5>'],
   ['>Obchodní údaje<', '>Obchodné údaje<'],
   ['>Ochrana osobních údajů<', '>Ochrana osobných údajov<'],
