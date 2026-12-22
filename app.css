@@ -2212,14 +2212,34 @@ header.nav.scrolled .nav-inner{box-shadow:none}
 
 /* ---------- ÚVOD: vzdělání a partneři (navazuje na „o nás“) ---------- */
 .zv-edu{padding:0 0 clamp(72px,9vw,128px);background:var(--cream)}
-.zv-edu-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,6vw,96px);align-items:start}
-.zv-edu-col{padding-top:24px;border-top:1px solid rgba(198,163,92,.45)}
-#view-home .zv-edu-col h3{font-size:clamp(24px,2.2vw,30px);color:var(--ivory);margin:0 0 10px}
-.zv-edu-col p{font-size:17px;line-height:1.7;color:#C3CDC5;margin:0;max-width:52ch}
-.zv-edu-col ul{list-style:none;margin:20px 0 0;padding:0}
-.zv-edu-col li{padding:12px 0;border-top:1px solid rgba(243,238,228,.1);font-size:15.5px;line-height:1.6;color:#DCE2DA}
-.zv-edu-col .btn{display:inline-flex;text-decoration:none;margin-top:26px;border-radius:999px;padding:14px 26px}
-@media (max-width:900px){.zv-edu-grid{grid-template-columns:minmax(0,1fr)}}
+.zv-edu .zv-sec-title{margin-bottom:18px}
+.zv-edu-lead{font-size:17px;line-height:1.7;color:#C3CDC5;margin:0;max-width:60ch}
+.zv-edu-list{list-style:none;margin:clamp(28px,4vw,44px) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:22px}
+.zv-edu-card{display:flex;flex-direction:column;border:1px solid rgba(198,163,92,.32);border-radius:18px;overflow:hidden;background:rgba(243,238,228,.04)}
+.zv-edu-logo{display:flex;align-items:center;justify-content:center;height:124px;padding:20px 26px;background:#F7F4EC}
+.zv-edu-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.zv-edu-logo span{font-family:'Marcellus',Georgia,serif;font-size:38px;letter-spacing:.06em;color:#1C4A39}
+.zv-edu-body{display:flex;flex-direction:column;flex:1;align-items:flex-start;padding:22px 24px 24px}
+#view-home .zv-edu-body h3{font-size:22px;line-height:1.3;color:var(--ivory);margin:0;overflow-wrap:anywhere}
+.zv-edu-body p{font-size:15.5px;line-height:1.6;color:#C3CDC5;margin:10px 0 0;overflow-wrap:anywhere}
+.zv-edu-body .btn{margin-top:auto;border-radius:999px;padding:12px 22px;text-decoration:none}
+.zv-edu-body .zv-edu-gap{height:20px;flex:0 0 auto}
+.zv-edu-join{display:flex;align-items:center;justify-content:space-between;gap:20px 40px;flex-wrap:wrap;margin-top:clamp(28px,4vw,44px);padding-top:24px;border-top:1px solid rgba(198,163,92,.45)}
+.zv-edu-join p{flex:1 1 320px;font-size:16px;line-height:1.6;color:#C3CDC5;margin:0;max-width:62ch}
+.zv-edu-join b{color:var(--ivory)}
+.zv-edu-join .btn{text-decoration:none;border-radius:999px;padding:14px 26px}
+/* administrace: vzdělávací střediska */
+.edu-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.edu-row.is-hidden .edu-row-logo,.edu-row.is-hidden .edu-row-txt{opacity:.55}
+.edu-row-logo{flex:0 0 64px;height:44px;border-radius:8px;background:#F7F4EC;display:flex;align-items:center;justify-content:center;padding:5px;color:#1C4A39;font-weight:700;box-sizing:border-box}
+.edu-row-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.edu-row-txt{flex:1 1 170px;min-width:0}
+.edu-row-txt b{display:block;font-size:14px;overflow-wrap:anywhere}
+.edu-row-txt span{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.edu-row-act{display:flex;gap:6px;flex:0 0 auto;margin-left:auto}
+.edu-row-act button:disabled{opacity:.35;cursor:default}
+.edu-logo-edit{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.edu-logo-edit .edu-row-logo{flex-basis:110px;height:70px}
 
 /* ---------- ÚVOD: pro koho ---------- */
 .zv-sec-title{font-size:clamp(30px,3.4vw,46px);line-height:1.15;color:var(--ivory);margin:0 0 clamp(28px,4vw,48px)}

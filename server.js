@@ -253,7 +253,7 @@ const PUBLIC_SETTINGS_KEYS = ['planPrices', 'socialLinks', 'signupPlan', 'planPe
 const ADMIN_UPDATABLE_USER_STATUSES = new Set(['active', 'suspended']);
 const ADMIN_UPDATABLE_CAREGIVER_STATUSES = new Set(['pending', 'verified', 'rejected']);
 const ADMIN_UPDATABLE_CAREGIVER_PLANS = new Set(['start', 'premium']);
-const ADMIN_UPDATABLE_SETTING_KEYS = new Set([...PUBLIC_SETTINGS_KEYS, 'guideArticles', 'guideCategories']);
+const ADMIN_UPDATABLE_SETTING_KEYS = new Set([...PUBLIC_SETTINGS_KEYS, 'guideArticles', 'guideCategories', 'eduPartners']);
 const rateLimitStore = new Map();
 
 function trimmedString(value, maxLen = 0) {
@@ -561,7 +561,34 @@ function sanitizeGuideArticles(value) {
   out.forEach((article) => { article.relatedSlugs = article.relatedSlugs.filter((slug) => slug !== article.slug && validSlugs.has(slug)); });
   return out;
 }
+/* vzdělávací střediska v sekci „Vzdělání a partneři“ na úvodu — spravuje admin.
+   country: 'cz' | 'sk' | 'both' (na kterém webu se ukáže); logo řeší až PUT /api/settings/eduPartners */
+const EDU_PARTNERS_MAX = 60;
+function sanitizeEduPartners(value) {
+  if (!Array.isArray(value) || value.length > EDU_PARTNERS_MAX) return null;
+  const seen = new Set();
+  const out = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') return null;
+    const name = trimmedString(item.name, 120);
+    const url = sanitizeUrlOrEmpty(item.url, 500);
+    if (!name || !url || !/\.[^.]+$/.test(new URL(url).hostname)) return null;
+    const base = slugifyServiceId(trimmedString(item.id, 40) || name);
+    let id = base;
+    for (let n = 2; seen.has(id); n++) id = `${base}-${n}`;
+    seen.add(id);
+    out.push({
+      id, name, url,
+      desc: trimmedString(item.desc, 300),
+      country: item.country === 'cz' || item.country === 'sk' ? item.country : 'both',
+      hidden: item.hidden === true,
+      logo: typeof item.logo === 'string' ? item.logo : '',
+    });
+  }
+  return out;
+}
 function sanitizeSettingValue(key, value) {
+  if (key === 'eduPartners') return sanitizeEduPartners(value);
   if (key === 'planPrices') return sanitizePlanPrices(value);
   if (key === 'socialLinks') return sanitizeSocialLinks(value);
   if (key === 'planPermissions') return sanitizePlanPermissions(value);
@@ -3603,13 +3630,10 @@ const HOME_SK_TRANSLATIONS = [
   ["Ověřené pečovatelky i Pomoc nablízku pro vaši rodinu. Doklady kontrolujeme za vás a po každé návštěvě uvidíte v deníku péče, jak se váš blízký měl.", "Overené opatrovateľky aj Pomoc nablízku pre vašu rodinu. Doklady kontrolujeme za vás a po každej návšteve uvidíte v denníku starostlivosti, ako sa váš blízky mal."],
   // sekce Vzdělání a partneři
   ["<h2 id=\"zvEduTitle\" class=\"zv-sec-title\">Vzdělání a partneři</h2>", "<h2 id=\"zvEduTitle\" class=\"zv-sec-title\">Vzdelanie a partneri</h2>"],
-  ["<h3>Vzdělání</h3>", "<h3>Vzdelanie</h3>"],
-  ["<p>Odbornou péči u nás nabízejí jen pečovatelky, které svou kvalifikaci doložily.</p>", "<p>Odbornú starostlivosť u nás ponúkajú len opatrovateľky, ktoré svoju kvalifikáciu doložili.</p>"],
-  ["<li>Každé osvědčení má uvedený kurz i školu, která ho vydala.</li>", "<li>Každé osvedčenie má uvedený kurz aj školu, ktorá ho vydala.</li>"],
-  ["<li>Doklad zkontrolujeme dřív, než profil zveřejníme.</li>", "<li>Doklad skontrolujeme skôr, než profil zverejníme.</li>"],
-  ["<li>Lidé z Pomoci nablízku mají ověřenou totožnost. Když si doplní kurz, mohou se stát pečovatelkami.</li>", "<li>Ľudia z Pomoci nablízku majú overenú totožnosť. Keď si doplnia kurz, môžu sa stať opatrovateľkami.</li>"],
-  ["<h3>Partneři</h3>", "<h3>Partneri</h3>"],
-  ["<p>Chceme spolupracovat se školami, pořadateli kurzů a organizacemi, které pomáhají seniorům a jejich rodinám. Patříte k nim? Ozvěte se nám.</p>", "<p>Chceme spolupracovať so školami, organizátormi kurzov a organizáciami, ktoré pomáhajú seniorom a ich rodinám. Patríte k nim? Ozvite sa nám.</p>"],
+  ["Chcete pečovat profesionálně? Tady najdete vzdělávací střediska a jejich kurzy pro pečovatelky.", "Chcete opatrovať profesionálne? Tu nájdete vzdelávacie strediská a ich kurzy pre opatrovateľky."],
+  ["Chcete pečovat profesionálně? Připravujeme pro vás přehled vzdělávacích středisek a kurzů pro pečovatelky.", "Chcete opatrovať profesionálne? Pripravujeme pre vás prehľad vzdelávacích stredísk a kurzov pre opatrovateľky."],
+  ["<b>Pořádáte kurzy v péči?</b>", "<b>Organizujete kurzy v starostlivosti?</b>"],
+  ["Rádi vaše středisko představíme rodinám i pečovatelkám. Ozvěte se nám.", "Radi vaše stredisko predstavíme rodinám aj opatrovateľkám. Ozvite sa nám."],
   [">Stát se partnerem</a>", ">Stať sa partnerom</a>"],
   ["alt=\"Pečovatelka drží za ruku starší paní v obývacím pokoji\"", "alt=\"Opatrovateľka drží za ruku staršiu pani v obývačke\""],
   [">Průvodce péčí<", ">Sprievodca starostlivosťou<"],
@@ -9329,6 +9353,35 @@ app.post('/api/guide-articles/:slug/feedback', rateLimit('guide-feedback', {
   res.json({ ok: true });
 }));
 
+/* ---------------- VZDĚLÁNÍ A PARTNEŘI (úvodní stránka) ---------------- */
+const EDU_LOGO_MAX_BYTES = 400 * 1024;
+async function loadEduPartners() {
+  if (!REST_ENABLED) return [];
+  const rows = await restSelect(T.settings, 'key=eq.eduPartners&limit=1');
+  return sanitizeEduPartners(rows && rows[0] && rows[0].value) || [];
+}
+// logo se neposílá uvnitř dat, ale jako samostatná adresa s otiskem (stejně jako profilové fotky)
+function publicEduPartner(p) {
+  return { ...p, logo: p.logo ? `/api/edu-partners/${p.id}/logo?v=${photoHash(p.logo)}` : '' };
+}
+// res.send místo res.json: na zenvoria.sk by slovník jinak přepisoval texty, které admin napsal
+const sendEduPartners = (res, body) => res.set('Cache-Control', 'no-cache').type('json').send(JSON.stringify(body));
+app.get('/api/edu-partners', h(async (req, res) => {
+  const country = countryForReq(req);
+  const list = (await loadEduPartners()).filter((p) => !p.hidden && (p.country === 'both' || p.country === country));
+  sendEduPartners(res, { partners: list.map((p) => { const { id, name, url, desc, logo } = publicEduPartner(p); return { id, name, url, desc, logo }; }) });
+}));
+app.get('/api/edu-partners/:id/logo', h(async (req, res) => {
+  const partner = (await loadEduPartners()).find((p) => p.id === req.params.id);
+  const parsed = partner && partner.logo && photoHash(partner.logo) === String(req.query.v || '')
+    ? decodeDataUrl(partner.logo, { maxBytes: EDU_LOGO_MAX_BYTES, allowedTypes: PUBLIC_IMAGE_MIME_TYPES }) : null;
+  if (!parsed) return res.status(404).end();
+  res.set('Cache-Control', 'public, max-age=31536000, immutable').type(parsed.mime).send(parsed.bytes);
+}));
+app.get('/api/admin/edu-partners', requireRole('admin'), h(async (_req, res) => {
+  sendEduPartners(res, { partners: (await loadEduPartners()).map(publicEduPartner) });
+}));
+
 app.put('/api/settings/:key', requireRole('admin'), h(async (req, res) => {
   const key = String(req.params.key || '').trim();
   if (!ADMIN_UPDATABLE_SETTING_KEYS.has(key)) return res.status(400).json({ error: 'Tento klíč nastavení nelze upravit.' });
@@ -9358,10 +9411,22 @@ app.put('/api/settings/:key', requireRole('admin'), h(async (req, res) => {
     const removed = new Set(storedCategories.categories.filter((category) => !allowed.has(category)));
     if ((storedArticles.articles || []).some((article) => removed.has(article.category))) return res.status(400).json({ error: 'Nelze odstranit kategorii, kterou používá některý článek.' });
   }
+  if (key === 'eduPartners') {
+    const stored = new Map((await loadEduPartners()).map((p) => [p.id, p.logo]));
+    for (const p of value) {
+      // adresa loga poslaná zpět = beze změny; nové logo přijde jako data URL
+      if (p.logo.startsWith('/api/edu-partners/')) p.logo = stored.get(p.id) || '';
+      else if (p.logo) {
+        p.logo = await sanitizePublicImageDataUrl(p.logo, EDU_LOGO_MAX_BYTES);
+        if (!p.logo) return res.status(400).json({ error: 'Logo se nepodařilo zpracovat. Použijte obrázek JPG, PNG nebo WebP.' });
+      }
+    }
+  }
   await supabaseRestRequest('POST', T.settings, { body: { key, value }, prefer: 'resolution=merge-duplicates,return=minimal' });
   if (key === 'socialLinks') emailSocialLinks = { facebook: value.facebook || '', instagram: value.instagram || '' };
   if (key === 'contactInfo') contactInfo = { name: value.name || DEFAULT_CONTACT_INFO.name, phone: value.phone || '', email: value.email || '', ico: value.ico || '', address: value.address || '' };
   fireAudit('admin.settings.update', { req, actor: auditActor(req), targetType: 'setting', targetId: key, status: 'success' });
+  if (key === 'eduPartners') return sendEduPartners(res, { ok: true, partners: value.map(publicEduPartner) });
   res.json(key === 'guideArticles' || key === 'guideCategories' ? { ok: true, value } : { ok: true });
 }));
 

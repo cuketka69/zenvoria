@@ -989,6 +989,7 @@
             <button class="qa-item" onclick="go('admin-chats')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H9l-5 4V5Z" stroke="#C9A233" stroke-width="1.7" stroke-linejoin="round"/></svg></span><span class="qa-l">Konverzace</span><span class="qa-ar">›</span></button>
             <button class="qa-item" onclick="go('admin-stats')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M4 20V10M11 20V4M18 20v-7" stroke="#C9A233" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="qa-l">Statistiky</span><span class="qa-ar">›</span></button>
             <button class="qa-item" onclick="go('admin-services')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="#C9A233" stroke-width="1.7"/><path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11" stroke="#C9A233" stroke-width="1.7"/></svg></span><span class="qa-l">Správa služeb</span><span class="qa-ar">›</span></button>
+            <button class="qa-item" onclick="go('admin-education')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M2.5 9 12 4.5 21.5 9 12 13.5 2.5 9Z" stroke="#C9A233" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.5 11v5c0 1.4 2.5 2.8 5.5 2.8s5.5-1.4 5.5-2.8v-5" stroke="#C9A233" stroke-width="1.7"/></svg></span><span class="qa-l">Vzdělání a partneři</span><span class="qa-ar">›</span></button>
             <button class="qa-item" onclick="go('admin-articles')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l4 4v14H6V3Z" stroke="#C9A233" stroke-width="1.7" stroke-linejoin="round"/><path d="M15 3v5h4M9 12h7M9 16h7" stroke="#C9A233" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="qa-l">Správa článků</span><span class="qa-ar">›</span></button>
             <button class="qa-item" onclick="go('admin-payments')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><rect x="3" y="5.5" width="18" height="13" rx="2.3" stroke="#C9A233" stroke-width="1.7"/><path d="M3 10h18" stroke="#C9A233" stroke-width="1.7"/></svg></span><span class="qa-l">Platby (Stripe)</span><span class="qa-ar">›</span></button>
             <button class="qa-item" onclick="go('admin-helpchat')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H9l-5 4V5Z" stroke="#C9A233" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 9.5h7M8.5 12.5h4" stroke="#C9A233" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="qa-l">Nápovědný chat (AI)</span><span class="qa-ar">›</span></button>
@@ -1149,6 +1150,39 @@
       <div class="pcard book-aside">
         <div class="preview-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="#7A736A" stroke-width="1.6"/><path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11" stroke="#7A736A" stroke-width="1.6"/></svg>Aktuální nabízené služby (<span id="svcCount">0</span>)</div>
         <div id="svcList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ADMIN · VZDĚLÁNÍ A PARTNEŘI ============ -->
+<div class="view" id="view-admin-education">
+  <div class="wrap">
+    <div class="page-head"><h1>Vzdělání a partneři</h1><p>Vzdělávací střediska a odkazy na kurzy, které se ukazují na úvodní stránce webu. Změny se projeví hned po uložení.</p></div>
+    <div class="profile-grid">
+      <form class="pcard" id="eduForm" onsubmit="return saveEduPartner(event)" novalidate>
+        <h3 id="eduFormTitle">Přidat středisko</h3>
+        <div style="margin-top:14px"><label class="lbl" for="eduName">Název střediska</label><input class="inp" id="eduName" maxlength="120" autocomplete="off"></div>
+        <div style="margin-top:14px"><label class="lbl" for="eduUrl">Odkaz na kurzy</label><input class="inp" id="eduUrl" type="url" inputmode="url" maxlength="500" autocomplete="off" placeholder="https://"></div>
+        <div style="margin-top:14px"><label class="lbl" for="eduDesc">Popis (nepovinné)</label><textarea class="inp" id="eduDesc" maxlength="300" placeholder="Např. jaký kurz nabízejí a kde se koná"></textarea></div>
+        <div style="margin-top:14px"><label class="lbl" for="eduCountry">Kde se má ukázat</label>
+          <select class="inp" id="eduCountry"><option value="cz">Jen na zenvoria.cz</option><option value="sk">Jen na zenvoria.sk</option><option value="both">Na obou webech</option></select>
+          <span class="cga-hint">Popis se nepřekládá. Na obou webech bude přesně tak, jak ho napíšete.</span></div>
+        <div style="margin-top:14px"><label class="lbl" for="eduLogo">Logo (nepovinné)</label>
+          <div class="edu-logo-edit"><span class="edu-row-logo" id="eduLogoPreview" hidden></span>
+            <input type="file" id="eduLogo" accept="image/png,image/jpeg,image/webp" onchange="onEduLogo(event)" hidden>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('eduLogo').click()">Vybrat logo</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="eduLogoRemove" onclick="removeEduLogo()" hidden>Odebrat logo</button></div></div>
+        <div class="set-err" id="eduErr" role="alert" style="margin-top:10px"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button class="btn btn-gold" type="submit" id="eduSubmit">Přidat středisko</button>
+          <button class="btn btn-ghost" type="button" id="eduCancel" onclick="resetEduForm()" hidden>Zrušit úpravy</button>
+        </div>
+      </form>
+      <div class="pcard book-aside">
+        <h3>Střediska na webu (<span id="eduCount">0</span>)</h3>
+        <div id="eduList"></div>
+        <a class="auth-link" href="/#vzdelani-a-partneri" target="_blank" rel="noopener" style="display:inline-block;margin-top:14px">Podívat se na web</a>
       </div>
     </div>
   </div>

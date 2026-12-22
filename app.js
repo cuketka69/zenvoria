@@ -326,6 +326,7 @@ async function go(v,fromPop){
   if(v==='admin-chats')renderAdminChats();
   if(v==='admin-stats')renderAdminStats();
   if(v==='admin-services')renderAdminServices();
+  if(v==='admin-education')await renderAdminEducation();
   if(v==='admin-articles')await renderAdminArticles();
   if(v==='admin-payments')renderAdminPayments();
   if(v==='admin-invoices')renderAdminInvoices();
@@ -2568,7 +2569,7 @@ const DEFERRED_VIEW_IDS=new Set([
   'cg-dashboard','cg-requests','cg-calendar','cg-profile','cg-verify','cg-stats',
   'chat',
   'order-detail','login','forgot','reset-password','change-email','register',
-  'fam-dash','care-journal','admin-dash','admin-verify','admin-caregivers','admin-users','admin-orders','admin-audit','admin-broadcast','admin-plans','admin-social','admin-chats','admin-stats','admin-services','admin-articles','admin-payments','admin-invoices','admin-reports','admin-trust','admin-helpchat',
+  'fam-dash','care-journal','admin-dash','admin-verify','admin-caregivers','admin-users','admin-orders','admin-audit','admin-broadcast','admin-plans','admin-social','admin-chats','admin-stats','admin-services','admin-education','admin-articles','admin-payments','admin-invoices','admin-reports','admin-trust','admin-helpchat',
   'pricing','settings'
 ]);
 let deferredViewsLoaded=false;
@@ -3060,6 +3061,7 @@ function updateAuthUI(){
         +mi("go('admin-broadcast')",'Zprávy (hromadné)','<path d="M4 5h16v11H9l-5 4V5Z" stroke="#7A736A" stroke-width="1.6" stroke-linejoin="round"/>')
         +mi("go('admin-plans')",'Tarify','<rect x="3" y="5.5" width="18" height="13" rx="2.3" stroke="#7A736A" stroke-width="1.6"/><path d="M3 10h18" stroke="#7A736A" stroke-width="1.6"/>')
         +mi("go('admin-services')",'Správa služeb','<path d="M9 11l3 3L22 4" stroke="#7A736A" stroke-width="1.6"/><path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11" stroke="#7A736A" stroke-width="1.6"/>')
+        +mi("go('admin-education')",'Vzdělání a partneři','<path d="M2.5 9 12 4.5 21.5 9 12 13.5 2.5 9Z" stroke="#7A736A" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.5 11v5c0 1.4 2.5 2.8 5.5 2.8s5.5-1.4 5.5-2.8v-5" stroke="#7A736A" stroke-width="1.6"/>')
         +mi("go('admin-articles')",'Správa článků','<path d="M6 3h9l4 4v14H6V3Z" stroke="#7A736A" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 3v5h4M9 12h7M9 16h7" stroke="#7A736A" stroke-width="1.6" stroke-linecap="round"/>')
         +mi("go('admin-stats')",'Statistiky','<path d="M4 20V10M11 20V4M18 20v-7" stroke="#7A736A" stroke-width="1.6" stroke-linecap="round"/>')
         +mi("go('admin-audit')",'Audit logy','<path d="M8 4h8l3 3v13H5V4h3Z" stroke="#7A736A" stroke-width="1.6"/><path d="M8 9h8M8 13h8M8 17h5" stroke="#7A736A" stroke-width="1.6" stroke-linecap="round"/>')
@@ -6545,6 +6547,135 @@ function saveServices(next,successMsg){
   }));
 }
 
+/* ---- VZDĚLÁNÍ A PARTNEŘI: střediska na úvodní stránce ---- */
+const eduInitials=name=>String(name||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+function eduLogoHtml(p){return p.logo?`<img src="${esc(p.logo)}" alt="" loading="lazy" decoding="async">`:`<span aria-hidden="true">${esc(eduInitials(p.name))}</span>`;}
+async function loadEduPartners(){
+  const list=document.getElementById('zvEduList');if(!list)return;
+  let partners;
+  try{partners=(await api('/edu-partners')).partners||[];}catch(e){console.warn('edu-partners',e.message);return;}
+  list.innerHTML=partners.map(p=>`<li class="zv-edu-card">
+    <div class="zv-edu-logo">${eduLogoHtml(p)}</div>
+    <div class="zv-edu-body"><h3>${esc(p.name)}</h3>${p.desc?`<p>${esc(p.desc)}</p>`:''}<i class="zv-edu-gap" aria-hidden="true"></i>
+      <a class="btn btn-ghost" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="Zobrazit kurzy – ${esc(p.name)}">Zobrazit kurzy</a></div></li>`).join('');
+  list.hidden=!partners.length;
+  document.getElementById('zvEduLead').hidden=!partners.length;
+  document.getElementById('zvEduLeadEmpty').hidden=!!partners.length;
+}
+
+/* ---- ADMIN: vzdělání a partneři ---- */
+let adminEdu=null;      // null = zatím nenačteno (dokud se nenačte, nejde ukládat — jinak by se seznam přepsal)
+let eduEditId=null,eduDraftLogo='',eduSaving=false;
+async function renderAdminEducation(){
+  resetEduForm();
+  adminEdu=null;
+  document.getElementById('eduList').innerHTML='<div class="empty">Načítám střediska…</div>';
+  try{adminEdu=(await api('/admin/edu-partners')).partners||[];}
+  catch(e){document.getElementById('eduList').innerHTML='<div class="empty">Střediska se nepodařilo načíst. Obnovte prosím stránku.</div>';return;}
+  renderEduList();
+}
+function renderEduList(){
+  const where={cz:'zenvoria.cz',sk:'zenvoria.sk',both:'zenvoria.cz + zenvoria.sk'};
+  document.getElementById('eduCount').textContent=adminEdu.filter(p=>!p.hidden).length;
+  document.getElementById('eduList').innerHTML=adminEdu.length?adminEdu.map((p,i)=>{
+    const btn=(fn,label,path,dis)=>`<button type="button" class="svc-detail-btn" title="${label}" aria-label="${label}: ${esc(p.name)}" onclick="${fn}"${dis?' disabled':''}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg></button>`;
+    return `<div class="edu-row${p.hidden?' is-hidden':''}">
+      <span class="edu-row-logo">${eduLogoHtml(p)}</span>
+      <div class="edu-row-txt"><b>${esc(p.name)}</b><span>${p.hidden?'Skryto':where[p.country]}</span></div>
+      <div class="edu-row-act">
+        ${btn(`moveEduPartner('${p.id}',-1)`,'Posunout nahoru','<path d="m6 15 6-6 6 6"/>',i===0)}
+        ${btn(`moveEduPartner('${p.id}',1)`,'Posunout dolů','<path d="m6 9 6 6 6-6"/>',i===adminEdu.length-1)}
+        ${btn(`editEduPartner('${p.id}')`,'Upravit','<path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4"/>')}
+        ${p.hidden?btn(`toggleEduPartner('${p.id}')`,'Zobrazit na webu','<path d="M3 3l18 18M10 5.3A9 9 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.8M6.5 6.7A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.5-1.2"/>')
+          :btn(`toggleEduPartner('${p.id}')`,'Skrýt z webu','<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>')}
+        ${btn(`deleteEduPartner('${p.id}')`,'Smazat','<path d="M5 7h14M10 7V5h4v2M6 7l1 13h10l1-13"/>')}
+      </div></div>`;}).join(''):'<div class="empty">Zatím žádná střediska. Přidejte první ve formuláři.</div>';
+}
+function renderEduLogo(){
+  const box=document.getElementById('eduLogoPreview');
+  box.hidden=!eduDraftLogo;box.innerHTML=eduDraftLogo?`<img src="${esc(eduDraftLogo)}" alt="Náhled loga">`:'';
+  document.getElementById('eduLogoRemove').hidden=!eduDraftLogo;
+}
+function fillEduForm(p){
+  eduEditId=p?p.id:null;eduDraftLogo=p?p.logo:'';
+  document.getElementById('eduName').value=p?p.name:'';
+  document.getElementById('eduUrl').value=p?p.url:'';
+  document.getElementById('eduDesc').value=p?p.desc:'';
+  document.getElementById('eduCountry').value=p?p.country:(window.APP_COUNTRY==='sk'?'sk':'cz');
+  document.getElementById('eduLogo').value='';
+  document.getElementById('eduErr').textContent='';
+  document.getElementById('eduFormTitle').textContent=p?'Upravit středisko':'Přidat středisko';
+  document.getElementById('eduSubmit').textContent=p?'Uložit změny':'Přidat středisko';
+  document.getElementById('eduCancel').hidden=!p;
+  renderEduLogo();ddRefresh();
+}
+function resetEduForm(){fillEduForm(null);}
+function editEduPartner(id){
+  const p=adminEdu.find(x=>x.id===id);if(!p)return;
+  fillEduForm(p);
+  document.getElementById('eduForm').scrollIntoView({behavior:'smooth',block:'center'});
+  document.getElementById('eduName').focus({preventScroll:true});
+}
+function onEduLogo(e){
+  const input=e.target,file=input.files&&input.files[0];if(!file)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){toast('Vyberte obrázek ve formátu JPG, PNG nebo WebP.','declined');input.value='';return;}
+  if(file.size>10*1024*1024){toast('Obrázek může mít nejvýše 10 MB.','declined');input.value='';return;}
+  const reader=new FileReader(),img=new Image(); // data URL, blob: adresy obrázků zakazuje CSP
+  img.onload=()=>{
+    const sc=Math.min(1,480/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    let data=c.toDataURL('image/webp',.9);
+    if(!data.startsWith('data:image/webp'))data=c.toDataURL('image/png'); // Safari neumí uložit WebP
+    eduDraftLogo=data;renderEduLogo();input.value='';
+  };
+  img.onerror=()=>{toast('Obrázek se nepodařilo načíst.','declined');input.value='';};
+  reader.onload=()=>{img.src=String(reader.result||'');};
+  reader.readAsDataURL(file);
+}
+function removeEduLogo(){eduDraftLogo='';renderEduLogo();}
+/* uloží celý seznam; vrací true, když se to povedlo */
+async function putEduPartners(next,msg){
+  if(!adminEdu||eduSaving)return false;
+  eduSaving=true;
+  try{
+    adminEdu=(await api('/settings/eduPartners',{method:'PUT',body:{value:next}})).partners;
+    renderEduList();loadEduPartners();toast(msg,'success');return true;
+  }catch(e){toast('Uložení se nezdařilo: '+(e.message||''),'declined');return false;}
+  finally{eduSaving=false;}
+}
+async function saveEduPartner(e){
+  e.preventDefault();
+  const err=document.getElementById('eduErr');err.textContent='';
+  if(!adminEdu){err.textContent='Střediska se ještě nenačetla. Zkuste to prosím za chvíli.';return false;}
+  const name=document.getElementById('eduName').value.trim();
+  const url=normalizeSocialUrl(document.getElementById('eduUrl').value);
+  if(!name){err.textContent='Zadejte název střediska.';return false;}
+  if(!url||!/\.[^.]+$/.test(new URL(url).hostname)){err.textContent='Zadejte platný odkaz, např. https://www.stredisko.cz/kurzy.';return false;}
+  if(!eduEditId&&adminEdu.length>=60){err.textContent='Můžete mít nejvýše 60 středisek.';return false;}
+  const old=eduEditId?adminEdu.find(p=>p.id===eduEditId):null;
+  const item={name,url,desc:document.getElementById('eduDesc').value.trim(),country:document.getElementById('eduCountry').value,logo:eduDraftLogo,hidden:!!(old&&old.hidden)};
+  const next=old?adminEdu.map(p=>p.id===old.id?{...item,id:old.id}:p):[...adminEdu,item];
+  const btn=document.getElementById('eduSubmit');btn.disabled=true;
+  if(await putEduPartners(next,old?'Změny byly uloženy.':'Středisko bylo přidáno.'))resetEduForm();
+  btn.disabled=false;
+  return false;
+}
+function moveEduPartner(id,dir){
+  const i=adminEdu.findIndex(p=>p.id===id),j=i+dir;if(i<0||j<0||j>=adminEdu.length)return;
+  const next=[...adminEdu];[next[i],next[j]]=[next[j],next[i]];
+  putEduPartners(next,'Pořadí bylo uloženo.');
+}
+function toggleEduPartner(id){
+  const p=adminEdu.find(x=>x.id===id);if(!p)return;
+  putEduPartners(adminEdu.map(x=>x.id===id?{...x,hidden:!x.hidden}:x),p.hidden?'Středisko je znovu vidět na webu.':'Středisko je skryté.');
+}
+function deleteEduPartner(id){
+  const p=adminEdu.find(x=>x.id===id);if(!p)return;
+  askConfirm({title:'Smazat středisko?',icon:trashSVG(),message:`„${p.name}“ zmizí z webu i ze seznamu. Pokud ho chcete jen dočasně schovat, použijte Skrýt z webu.`,confirmLabel:'Smazat',danger:true,
+    onConfirm:async()=>{if(await putEduPartners(adminEdu.filter(x=>x.id!==id),'Středisko bylo smazáno.')&&eduEditId===id)resetEduForm();}});
+}
+
 /* ---- ADMIN: Stripe klíče (Secret Key + Webhook Signing Secret) ---- */
 async function renderAdminPayments(){
   const webhookUrl=location.origin+'/api/billing/webhook';
@@ -9695,6 +9826,7 @@ async function initApp(){
   try{await bootstrap(bootP);}catch(e){console.error('bootstrap',e);toast('Nepodařilo se načíst data z databáze. Zkontrolujte připojení.','declined');}
   updateAuthUI();
   renderEmailVerifyBanner();
+  loadEduPartners();
   renderHome();renderFilters();bindSearchLocationAutocomplete();renderCare();renderCalendar();
   document.querySelectorAll('select').forEach(enhanceSelect);
   document.querySelectorAll('input[type=date]').forEach(enhanceDateInput);
