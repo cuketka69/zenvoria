@@ -605,6 +605,8 @@ const DATA_URL_RE = /^data:([^;,]+)(;base64)?,([\s\S]*)$/i;
 const PUBLIC_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const GUIDE_INLINE_IMAGE_MIME_TYPES = new Set(['image/webp']);
 const VERIFICATION_FILE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'application/pdf']);
+// PNG z iPhonu se starší verzí aplikace mívá kolem 3 MB; ukládá se stejně malé WebP
+const VERIFICATION_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const UPLOAD_IMAGE_MAX_DIMENSION = parseInt(process.env.UPLOAD_IMAGE_MAX_DIMENSION || '1600', 10);
 const UPLOAD_IMAGE_MAX_PIXELS = parseInt(process.env.UPLOAD_IMAGE_MAX_PIXELS || String(16 * 1000 * 1000), 10);
 const UPLOAD_IMAGE_MAX_SOURCE_DIMENSION = parseInt(process.env.UPLOAD_IMAGE_MAX_SOURCE_DIMENSION || '6000', 10);
@@ -743,7 +745,7 @@ async function sanitizeVerificationFiles(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   const out = {};
   for (const k of ['idfront', 'idback', 'selfie']) {
-    const f = await sanitizePublicImageDataUrl(value[k], 2 * 1024 * 1024);
+    const f = await sanitizePublicImageDataUrl(value[k], VERIFICATION_IMAGE_MAX_BYTES);
     if (f) out[k] = f;
   }
   const doc = await sanitizeFileDataUrl(value.doc);
@@ -4031,7 +4033,7 @@ const DEFERRED_SK_TRANSLATIONS = [
   ['<div><label class="lbl">Platnost do</label><input type="hidden" id="vfValid"><button type="button" class="inp date-trigger" id="vfValidBtn" onclick="openVerifyValidModal()">Vybrat datum</button></div>',
     '<div><label class="lbl">Platnosť do</label><input type="hidden" id="vfValid"><button type="button" class="inp date-trigger" id="vfValidBtn" onclick="openVerifyValidModal()">Vybrať dátum</button></div>'],
   ['<label class="lbl">Doklad k tomuto osvědčení</label>', '<label class="lbl">Doklad k tomuto osvedčeniu</label>'],
-  ['<span id="vfDocText"><b>Nahrát soubor</b> — PDF, Word, obrázek nebo sken dokladu</span>', '<span id="vfDocText"><b>Nahrať súbor</b> — PDF, Word, obrázok alebo sken dokladu</span>'],
+  ['<span id="vfDocText"><b>Nahrát soubor</b> — fotka, sken nebo PDF</span>', '<span id="vfDocText"><b>Nahrať súbor</b> — fotka, sken alebo PDF</span>'],
   ['>Přidat další osvědčení<', '>Pridať ďalšie osvedčenie<'],
   ['<h3 style="margin-bottom:6px">Nabízené služby</h3>', '<h3 style="margin-bottom:6px">Ponúkané služby</h3>'],
   ['Vyberte alespoň jednu službu, kterou chcete nabízet (<span id="vfServCount">0</span> vybráno). Později je upravíte ve svém profilu.',
@@ -4522,8 +4524,8 @@ const JS_SK_TRANSLATIONS = [
     "<p>Máte právo na prístup k údajom, ich opravu či výmaz, obmedzenie spracovania, prenosnosť, vznesenie námietky a podanie sťažnosti na Úrade na ochranu osobných údajov SR (<a href=\"https://www.dataprotection.gov.sk\" target=\"_blank\" rel=\"noopener\">dataprotection.gov.sk</a>) alebo na českom Úrade pre ochranu osobných údajov (<a href=\"https://www.uoou.cz\" target=\"_blank\" rel=\"noopener\">uoou.cz</a>), v ktorého krajine má prevádzkovateľ sídlo.</p>"],
   ["<p>S dotazy ke zpracování osobních údajů se obraťte na <a href=\"mailto:miklasova@zenvoria.cz\">miklasova@zenvoria.cz</a>.</p>",
     "<p>S otázkami k spracovaniu osobných údajov sa obráťte na <a href=\"mailto:miklasova@zenvoria.cz\">miklasova@zenvoria.cz</a>.</p>"],
-  ["title:'Obchodní podmínky',upd:'Účinné od: 6. června 2026',lead:'Pravidla používání platformy ZENVORIA, registrace, objednávek péče a odpovědnosti jednotlivých stran.'",
-    "title:'Obchodné podmienky',upd:'Účinné od: 6. júna 2026',lead:'Pravidlá používania platformy ZENVORIA, registrácie, objednávok starostlivosti a zodpovednosti jednotlivých strán.'"],
+  ["title:'Obchodní podmínky',upd:'Účinné od: 29. prosince 2026',lead:'Pravidla používání platformy ZENVORIA, registrace, objednávek péče a odpovědnosti jednotlivých stran.'",
+    "title:'Obchodné podmienky',upd:'Účinné od: 29. decembra 2026',lead:'Pravidlá používania platformy ZENVORIA, registrácie, objednávok starostlivosti a zodpovednosti jednotlivých strán.'"],
   ["<p>Tyto obchodní podmínky upravují práva a povinnosti při užívání platformy ZENVORIA, která zprostředkovává spojení mezi rodinami a ověřenými pečovatelkami.</p>",
     "<p>Tieto obchodné podmienky upravujú práva a povinnosti pri používaní platformy ZENVORIA, ktorá sprostredkúva spojenie medzi rodinami a overenými opatrovateľkami.</p>"],
   ["<h2>1. Úvodní ustanovení</h2>", "<h2>1. Úvodné ustanovenia</h2>"],
@@ -4539,8 +4541,8 @@ const JS_SK_TRANSLATIONS = [
   ["<h2>4. Zprostředkování péče</h2>", "<h2>4. Sprostredkovanie starostlivosti</h2>"],
   ["<p>ZENVORIA poskytuje technologickou platformu pro vyhledání a objednání péče. Samotnou péči poskytuje pečovatelka, která za ni nese odpovědnost. Pečovatelky procházejí ověřením dokladů a referencí.</p>",
     "<p>ZENVORIA poskytuje technologickú platformu na vyhľadanie a objednanie starostlivosti. Samotnú starostlivosť poskytuje opatrovateľka, ktorá za ňu nesie zodpovednosť. Opatrovateľky prechádzajú overením dokladov a referencií.</p>"],
-  ["<p>Ceny péče jsou uvedeny u jednotlivých pečovatelek. Platby probíhají prostřednictvím zabezpečené platební brány. Platforma si může účtovat zprostředkovatelský poplatek.</p>",
-    "<p>Ceny starostlivosti sú uvedené pri jednotlivých opatrovateľkách. Platby prebiehajú prostredníctvom zabezpečenej platobnej brány. Platforma si môže účtovať sprostredkovateľský poplatok.</p>"],
+  ["<p>Ceny péče jsou uvedeny u jednotlivých pečovatelek. Péči platí uživatel přímo pečovatelce způsobem, na kterém se spolu domluví; platba neprochází přes platformu. ZENVORIA si z ceny péče neúčtuje žádnou provizi ani zprostředkovatelský poplatek. Pečovatelky platí platformě pouze předplatné podle aktuálního ceníku, a to kartou přes zabezpečenou platební bránu.</p>",
+    "<p>Ceny starostlivosti sú uvedené pri jednotlivých opatrovateľkách. Starostlivosť platí používateľ priamo opatrovateľke spôsobom, na ktorom sa spolu dohodnú; platba neprechádza cez platformu. ZENVORIA si z ceny starostlivosti neúčtuje žiadnu províziu ani sprostredkovateľský poplatok. Opatrovateľky platia platforme iba predplatné podľa aktuálneho cenníka, a to kartou cez zabezpečenú platobnú bránu.</p>"],
   ["<h2>6. Zrušení a storno</h2>", "<h2>6. Zrušenie a storno</h2>"],
   ["<p>Objednávku lze bezplatně zrušit nejpozději 24 hodin před začátkem péče. Při pozdějším zrušení může být účtován storno poplatek.</p>",
     "<p>Objednávku možno bezplatne zrušiť najneskôr 24 hodín pred začiatkom starostlivosti. Pri neskoršom zrušení môže byť účtovaný storno poplatok.</p>"],
@@ -10094,8 +10096,8 @@ const STATIC_LEGAL_SK_TRANSLATIONS = [
   // obchodni-podminky.html
   ['<title>Obchodní podmínky | ZENVORIA</title>', '<title>Obchodné podmienky | ZENVORIA</title>'],
   ['<meta name="description" content="Obchodní podmínky platformy ZENVORIA.">', '<meta name="description" content="Obchodné podmienky platformy ZENVORIA.">'],
-  ['<div class="eyebrow">Právní dokument</div>\n        <h1>Obchodní podmínky</h1>\n        <p>Pravidla používání platformy ZENVORIA, registrace, objednávek péče a odpovědnosti jednotlivých stran.</p>\n        <div class="meta">\n          <span>Účinné od: 13. června 2026</span>',
-    '<div class="eyebrow">Právny dokument</div>\n        <h1>Obchodné podmienky</h1>\n        <p>Pravidlá používania platformy ZENVORIA, registrácie, objednávok starostlivosti a zodpovednosti jednotlivých strán.</p>\n        <div class="meta">\n          <span>Účinné od: 13. júna 2026</span>'],
+  ['<div class="eyebrow">Právní dokument</div>\n        <h1>Obchodní podmínky</h1>\n        <p>Pravidla používání platformy ZENVORIA, registrace, objednávek péče a odpovědnosti jednotlivých stran.</p>\n        <div class="meta">\n          <span>Účinné od: 29. prosince 2026</span>',
+    '<div class="eyebrow">Právny dokument</div>\n        <h1>Obchodné podmienky</h1>\n        <p>Pravidlá používania platformy ZENVORIA, registrácie, objednávok starostlivosti a zodpovednosti jednotlivých strán.</p>\n        <div class="meta">\n          <span>Účinné od: 29. decembra 2026</span>'],
   ['<p>Tyto obchodní podmínky upravují práva a povinnosti při užívání platformy ZENVORIA, která zprostředkovává spojení mezi rodinami a ověřenými pečovatelkami.</p>',
     '<p>Tieto obchodné podmienky upravujú práva a povinnosti pri používaní platformy ZENVORIA, ktorá sprostredkúva spojenie medzi rodinami a overenými opatrovateľkami.</p>'],
   ['<h2>1. Úvodní ustanovení</h2>', '<h2>1. Úvodné ustanovenia</h2>'],
@@ -10111,8 +10113,8 @@ const STATIC_LEGAL_SK_TRANSLATIONS = [
   ['<h2>4. Zprostředkování péče</h2>', '<h2>4. Sprostredkovanie starostlivosti</h2>'],
   ['<p>ZENVORIA poskytuje technologickou platformu pro vyhledání a objednání péče. Samotnou péči poskytuje pečovatelka, která za ni nese odpovědnost.</p>',
     '<p>ZENVORIA poskytuje technologickú platformu na vyhľadanie a objednanie starostlivosti. Samotnú starostlivosť poskytuje opatrovateľka, ktorá za ňu nesie zodpovednosť.</p>'],
-  ['<p>Ceny péče jsou uvedeny u jednotlivých pečovatelek. Platby probíhají prostřednictvím zabezpečené platební brány. Platforma si může účtovat zprostředkovatelský poplatek.</p>',
-    '<p>Ceny starostlivosti sú uvedené pri jednotlivých opatrovateľkách. Platby prebiehajú prostredníctvom zabezpečenej platobnej brány. Platforma si môže účtovať sprostredkovateľský poplatok.</p>'],
+  ['<p>Ceny péče jsou uvedeny u jednotlivých pečovatelek. Péči platí uživatel přímo pečovatelce způsobem, na kterém se spolu domluví; platba neprochází přes platformu. ZENVORIA si z ceny péče neúčtuje žádnou provizi ani zprostředkovatelský poplatek. Pečovatelky platí platformě pouze předplatné podle aktuálního ceníku, a to kartou přes zabezpečenou platební bránu.</p>',
+    '<p>Ceny starostlivosti sú uvedené pri jednotlivých opatrovateľkách. Starostlivosť platí používateľ priamo opatrovateľke spôsobom, na ktorom sa spolu dohodnú; platba neprechádza cez platformu. ZENVORIA si z ceny starostlivosti neúčtuje žiadnu províziu ani sprostredkovateľský poplatok. Opatrovateľky platia platforme iba predplatné podľa aktuálneho cenníka, a to kartou cez zabezpečenú platobnú bránu.</p>'],
   ['<h2>6. Zrušení a storno</h2>', '<h2>6. Zrušenie a storno</h2>'],
   ['<p>Objednávku lze bezplatně zrušit nejpozději 24 hodin před začátkem péče. Při pozdějším zrušení může být účtován storno poplatek.</p>',
     '<p>Objednávku možno bezplatne zrušiť najneskôr 24 hodín pred začiatkom starostlivosti. Pri neskoršom zrušení môže byť účtovaný storno poplatok.</p>'],

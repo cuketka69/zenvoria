@@ -2757,7 +2757,7 @@ function onUserPhoto(e){
       const max=400;let w=img.width,h=img.height;
       if(w>h){if(w>max){h=Math.round(h*max/w);w=max;}}else{if(h>max){w=Math.round(w*max/h);h=max;}}
       const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
-      const data=c.toDataURL('image/webp',0.85);
+      const data=canvasPhoto(c,.85);
       auth.photo=data;
       if(auth.role==='caregiver'){cgProfile.photo=data;const me=CAREGIVERS.find(x=>x.email===auth.email);if(me){me.photo=data;apiSync(api('/caregivers/'+me.id,{method:'PATCH',body:{photo:data}}));}syncCgPhotoToList();}
       apiSync(api('/users/me/photo',{method:'PATCH',body:{photo:data}}));
@@ -3275,7 +3275,7 @@ const LEGAL={
     <p>Máte právo na přístup k údajům, jejich opravu či výmaz, omezení zpracování, přenositelnost, vznesení námitky a podání stížnosti u Úřadu pro ochranu osobních údajů (<a href="https://www.uoou.cz" target="_blank" rel="noopener">uoou.cz</a>).</p>
     <h2>6. Kontakt</h2>
     <p>S dotazy ke zpracování osobních údajů se obraťte na <a href="mailto:miklasova@zenvoria.cz">miklasova@zenvoria.cz</a>.</p>`},
-  terms:{title:'Obchodní podmínky',upd:'Účinné od: 6. června 2026',lead:'Pravidla používání platformy ZENVORIA, registrace, objednávek péče a odpovědnosti jednotlivých stran.',body:`
+  terms:{title:'Obchodní podmínky',upd:'Účinné od: 29. prosince 2026',lead:'Pravidla používání platformy ZENVORIA, registrace, objednávek péče a odpovědnosti jednotlivých stran.',body:`
     <p>Tyto obchodní podmínky upravují práva a povinnosti při užívání platformy ZENVORIA, která zprostředkovává spojení mezi rodinami a ověřenými pečovatelkami.</p>
     <h2>1. Úvodní ustanovení</h2>
     <p>Provozovatelem platformy je ZENVORIA s.r.o. Registrací a užíváním služby vyjadřujete souhlas s těmito podmínkami.</p>
@@ -3290,7 +3290,7 @@ const LEGAL={
     <h2>4. Zprostředkování péče</h2>
     <p>ZENVORIA poskytuje technologickou platformu pro vyhledání a objednání péče. Samotnou péči poskytuje pečovatelka, která za ni nese odpovědnost. Pečovatelky procházejí ověřením dokladů a referencí.</p>
     <h2>5. Ceny a platby</h2>
-    <p>Ceny péče jsou uvedeny u jednotlivých pečovatelek. Platby probíhají prostřednictvím zabezpečené platební brány. Platforma si může účtovat zprostředkovatelský poplatek.</p>
+    <p>Ceny péče jsou uvedeny u jednotlivých pečovatelek. Péči platí uživatel přímo pečovatelce způsobem, na kterém se spolu domluví; platba neprochází přes platformu. ZENVORIA si z ceny péče neúčtuje žádnou provizi ani zprostředkovatelský poplatek. Pečovatelky platí platformě pouze předplatné podle aktuálního ceníku, a to kartou přes zabezpečenou platební bránu.</p>
     <h2>6. Zrušení a storno</h2>
     <p>Objednávku lze bezplatně zrušit nejpozději 24 hodin před začátkem péče. Při pozdějším zrušení může být účtován storno poplatek.</p>
     <h2>7. Odpovědnost a reklamace</h2>
@@ -3795,18 +3795,37 @@ function withWebpName(name){
   const base=raw.replace(/\.[^.]+$/,'');
   return `${base}.webp`;
 }
-/* načte soubor jako data URL; obrázky zmenší kvůli velikosti */
+/* plátno → data URL fotky. Safari (iPhone) WebP uložit neumí a místo něj vrátí několikanásobně větší PNG,
+   které server odmítne jako příliš velké → v takovém případě JPEG na bílém podkladu */
+function canvasPhoto(c,q){
+  const webp=c.toDataURL('image/webp',q);
+  if(webp.startsWith('data:image/webp'))return webp;
+  const j=document.createElement('canvas');j.width=c.width;j.height=c.height;
+  const x=j.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,j.width,j.height);x.drawImage(c,0,0);
+  return j.toDataURL('image/jpeg',q);
+}
+/* načte fotku nebo PDF jako data URL; fotky zmenší kvůli velikosti. Když to nejde, řekne proč a vrátí prázdný název */
 function readVerifyFile(file,cb){
-  if(file.type&&file.type.startsWith('image/')){
-    const r=new FileReader();
-    r.onload=function(){const img=new Image();img.onload=function(){
+  const fail=msg=>{toast(msg,'declined');cb({name:'',data:''});};
+  const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
+  const isImg=!isPdf&&((file.type||'').startsWith('image/')||/\.(jpe?g|png|webp|hei[cf])$/i.test(file.name));
+  if(!isPdf&&!isImg){fail('Nahrajte prosím fotku nebo PDF. Jiné soubory nejde přijmout.');return;}
+  if(isPdf&&file.size>7*1024*1024){fail('PDF může mít nejvýše 7 MB. Doklad můžete také vyfotit.');return;}
+  const r=new FileReader();
+  r.onerror=()=>fail('Soubor se nepodařilo načíst. Vyberte prosím jiný.');
+  r.onload=()=>{
+    if(isPdf){cb({name:file.name,data:String(r.result).replace(/^data:[^,]*,/,'data:application/pdf;base64,')});return;}
+    const img=new Image();
+    img.onerror=()=>fail('Fotku se nepodařilo otevřít. Vyfoťte ji prosím znovu nebo vyberte jinou.');
+    img.onload=()=>{
       const max=1400;let w=img.width,h=img.height;
       if(w>h){if(w>max){h=Math.round(h*max/w);w=max;}}else{if(h>max){w=Math.round(w*max/h);h=max;}}
       const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
-      cb({name:withWebpName(file.name),data:c.toDataURL('image/webp',0.82)});
-    };img.src=r.result;};
-    r.readAsDataURL(file);
-  }else{const r=new FileReader();r.onload=function(){cb({name:file.name,data:r.result});};r.readAsDataURL(file);}
+      cb({name:withWebpName(file.name),data:canvasPhoto(c,.82)});
+    };
+    img.src=r.result;
+  };
+  r.readAsDataURL(file);
 }
 
 /* přehled už odeslané žádosti (jen ke čtení) — pečovatelka nemůže poslat novou, ale vidí svou */
@@ -3895,7 +3914,7 @@ function renderVerifiedPanel(){
       <div style="margin-top:14px">
         <label class="lbl">Doklad (sken / foto / PDF)</label>
         <label class="doc-drop"><span id="acDocText"><b>Nahrát soubor</b> — obrázek nebo PDF</span>
-          <input type="file" accept="image/*,.pdf,.doc,.docx,.odt,.rtf,.txt,.heic" hidden id="acDoc" onchange="onAddCertDoc(event)"></label>
+          <input type="file" accept="image/*,.pdf" hidden id="acDoc" onchange="onAddCertDoc(event)"></label>
       </div>
       <div class="set-err" id="acErr" style="margin-top:12px"></div>
       <button type="button" class="btn btn-gold" style="margin-top:16px" id="acSubmit" onclick="addCertification()">Přidat osvědčení</button>`;
@@ -3913,7 +3932,7 @@ function onAddCertDoc(e){
   const f=e.target.files&&e.target.files[0];if(!f)return;
   addCertDocName=f.name;addCertDocData='';
   document.getElementById('acDocText').innerHTML=`${paperclipSVG(15)} <b>${esc(f.name)}</b> — připraveno`;
-  readVerifyFile(f,res=>{addCertDocName=res.name;addCertDocData=res.data;document.getElementById('acDocText').innerHTML=`${paperclipSVG(15)} <b>${esc(res.name)}</b> — připraveno`;});
+  readVerifyFile(f,res=>{addCertDocName=res.name;addCertDocData=res.data;document.getElementById('acDocText').innerHTML=res.name?`${paperclipSVG(15)} <b>${esc(res.name)}</b> — připraveno`:'<b>Nahrát soubor</b> — obrázek nebo PDF';});
 }
 async function addCertification(){
   const g=id=>(document.getElementById(id)||{}).value||'';
@@ -3985,10 +4004,7 @@ function renderCgVerify(){
   verifyDocName='';verifyDocData='';
   renderVerifyExtraCerts();
   refreshVerifyValidTrigger();
-  document.getElementById('vfDocText').innerHTML='<b>Nahrát soubor</b> — PDF, Word, obrázek nebo sken dokladu';
-  document.getElementById('vfSelfieText').innerHTML='<b>Nahrát selfie</b> — potvrzení, že s registrací souhlasíte';
-  document.getElementById('vfIdFrontText').innerHTML='<b>Přední strana</b> — foto nebo sken';
-  document.getElementById('vfIdBackText').innerHTML='<b>Zadní strana</b> — foto nebo sken';
+  Object.keys(VF_DROP_TEXT).forEach(id=>{document.getElementById(id).innerHTML=VF_DROP_TEXT[id];});
   ['vfDocLabel','vfSelfieLabel','vfIdFrontLabel','vfIdBackLabel'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('has-img');});
   verifyDocName='';verifySelfieName='';verifyDocData='';verifySelfieData='';
   verifyIdFrontName='';verifyIdFrontData='';verifyIdBackName='';verifyIdBackData='';
@@ -4002,13 +4018,21 @@ function renderCgVerify(){
   document.getElementById('vfErr').textContent='';
   ddRefresh();
 }
-/* po nahrání souboru zobrazí náhled obrázku přímo v poli (u PDF/Wordu necháme ikonu + název) */
+/* výchozí texty polí pro soubory — vrátí se i když se soubor nepodaří načíst */
+const VF_DROP_TEXT={
+  vfDocText:'<b>Nahrát soubor</b> — fotka, sken nebo PDF',
+  vfSelfieText:'<b>Nahrát selfie</b> — potvrzení, že s registrací souhlasíte',
+  vfIdFrontText:'<b>Přední strana</b> — foto nebo sken',
+  vfIdBackText:'<b>Zadní strana</b> — foto nebo sken'
+};
+/* po nahrání souboru zobrazí náhled obrázku přímo v poli (u PDF necháme ikonu + název) */
 function setDocDropPreview(labelId,spanId,dataUrl,name,fallbackIcon,fallbackSuffix){
   const label=document.getElementById(labelId);
   const span=document.getElementById(spanId);
   const isImg=!!dataUrl&&dataUrl.indexOf('data:image')===0;
   if(label)label.classList.toggle('has-img',isImg);
   if(!span)return;
+  if(!name){span.innerHTML=VF_DROP_TEXT[spanId]||'';return;}
   span.innerHTML=isImg
     ? `<span class="doc-drop-preview"><img src="${dataUrl}" alt=""><span class="ddp-overlay">${checkSVG(12)} ${esc(name)} — změnit</span></span>`
     : `${fallbackIcon} <b>${esc(name)}</b>${fallbackSuffix?' — '+fallbackSuffix:''}`;
@@ -4075,8 +4099,8 @@ function renderVerifyExtraCerts(){
       <div style="margin-top:14px">
         <label class="lbl">Doklad k tomuto osvědčení</label>
         <label class="doc-drop">
-          <span>${item.docName?`${paperclipSVG(15)} <b>${esc(item.docName)}</b> — připraveno k odeslání`:'<b>Nahrát soubor</b> — PDF, Word, obrázek nebo sken dokladu'}</span>
-          <input type="file" accept="image/*,.pdf,.doc,.docx,.odt,.rtf,.txt,.heic" hidden onchange="onVerifyExtraDoc(event,${idx})">
+          <span>${item.docName?`${paperclipSVG(15)} <b>${esc(item.docName)}</b> — připraveno k odeslání`:'<b>Nahrát soubor</b> — fotka, sken nebo PDF'}</span>
+          <input type="file" accept="image/*,.pdf" hidden onchange="onVerifyExtraDoc(event,${idx})">
         </label>
       </div>
     </div>`).join('');
@@ -4269,6 +4293,7 @@ async function submitVerify(e){
   if(!verifyIdBackName){verifyError(err,'Nahrajte prosím zadní stranu dokladu totožnosti.');return false;}
   if(!verifySelfieName){verifyError(err,'Nahrajte prosím selfie pro ověření totožnosti.');return false;}
   const helper=verifyKind==='helper';
+  if(!verifyIdFrontData||!verifyIdBackData||!verifySelfieData||(!helper&&((verifyDocName&&!verifyDocData)||verifyExtraCerts.some(it=>it.docName&&!it.docData)))){verifyError(err,'Fotky se ještě připravují. Počkejte prosím chvilku a odešlete žádost znovu.');return false;}
   if(!helper){
     if(!certifications.length){verifyError(err,'Uveďte alespoň jedno osvědčení nebo kurz. Pokud certifikát nemáte, zvolte nahoře „Pomoc nablízku“.');return false;}
     if(certifications.some(item=>!item.name)){verifyError(err,'Doplňte název u každého osvědčení.');return false;}
@@ -6058,8 +6083,8 @@ function onAdminArticleImage(e){
       if(sourceRatio>ratio){sw=Math.round(image.height*ratio);sx=Math.round((image.width-sw)/2);}else if(sourceRatio<ratio){sh=Math.round(image.width/ratio);sy=Math.round((image.height-sh)/2);}
       const width=Math.min(1400,sw),height=Math.round(width/ratio),canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
       canvas.getContext('2d').drawImage(image,sx,sy,sw,sh,0,0,width,height);
-      let data='';for(const quality of [.82,.72,.62]){data=canvas.toDataURL('image/webp',quality);if(data.length<=1350000)break;}
-      if(!data.startsWith('data:image/webp')||data.length>1350000){toast('Obrázek se nepodařilo zmenšit. Vyberte prosím jiný.','declined');input.value='';return;}
+      let data='';for(const quality of [.82,.72,.62]){data=canvasPhoto(canvas,quality);if(data.length<=1350000)break;}
+      if(!data.startsWith('data:image/')||data.length>1350000){toast('Obrázek se nepodařilo zmenšit. Vyberte prosím jiný.','declined');input.value='';return;}
       adminGuideDraftImage=data;renderAdminArticleImage();scheduleAdminArticleAutosave();toast('Úvodní obrázek je připravený.','success');
     };
     image.onerror=()=>{toast('Obrázek se nepodařilo načíst.','declined');input.value='';};
@@ -6164,8 +6189,8 @@ function prepareAdminArticleBodyImage(file){
         const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
         const context=canvas.getContext('2d');if(!context){reject(new Error('Obrázek se nepodařilo zpracovat.'));return;}
         context.drawImage(image,0,0,width,height);
-        let data='';for(const quality of [.82,.7,.58,.46]){data=canvas.toDataURL('image/webp',quality);if(data.length<=800000)break;}
-        if(!data.startsWith('data:image/webp;base64,')||data.length>800000){reject(new Error('Obrázek se nepodařilo dostatečně zmenšit. Vyberte jiný.'));return;}
+        let data='';for(const quality of [.82,.7,.58,.46]){data=canvasPhoto(canvas,quality);if(data.length<=800000)break;}
+        if(!data.startsWith('data:image/')||data.length>800000){reject(new Error('Obrázek se nepodařilo dostatečně zmenšit. Vyberte jiný.'));return;}
         resolve(data);
       };
       image.src=String(reader.result||'');
@@ -7766,7 +7791,7 @@ function onCgPhoto(e){
       if(w>h){if(w>max){h=Math.round(h*max/w);w=max;}}else{if(h>max){w=Math.round(w*max/h);h=max;}}
       const c=document.createElement('canvas');c.width=w;c.height=h;
       c.getContext('2d').drawImage(img,0,0,w,h);
-      cgProfile.photo=c.toDataURL('image/webp',0.85);
+      cgProfile.photo=canvasPhoto(c,.85);
       auth.photo=cgProfile.photo;
       const me=CAREGIVERS.find(x=>x.email===auth.email);
       if(me){me.photo=cgProfile.photo;apiSync(api('/caregivers/'+me.id,{method:'PATCH',body:{photo:cgProfile.photo}}));}
@@ -9044,9 +9069,7 @@ async function downscaleImage(file,maxDim){
   const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(src,0,0,w,h);
   if(src.close)src.close();
   // WebP = menší soubor → rychlejší načtení; fallback na JPEG, kde WebP canvas neumí
-  let out=cv.toDataURL('image/webp',0.82);
-  if(!/^data:image\/webp/.test(out))out=cv.toDataURL('image/jpeg',0.85);
-  return out;
+  return canvasPhoto(cv,.82);
 }
 async function onChatImage(input){
   const f=input.files&&input.files[0];input.value='';
