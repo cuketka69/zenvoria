@@ -780,6 +780,15 @@ function enhanceDateInput(inp){
   btn.appendChild(lbl); btn.appendChild(car);
   const menu=document.createElement('div'); menu.className='dd-menu dp-menu'; menu.setAttribute('role','dialog');
   let viewY,viewM;
+  /* datum narození: rok a měsíc se vybírají ze seznamu — šipkami po měsících by to bylo i přes 500 klepnutí */
+  const birth=inp.hasAttribute('data-birth');
+  const headSelect=(label,opts,val,onPick)=>{
+    const s=document.createElement('select'); s.className='dp-head-sel'; s.setAttribute('aria-label',label);
+    opts.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.appendChild(o);});
+    s.value=String(val);
+    s.onchange=()=>{onPick(Number(s.value));build();};
+    return s;
+  };
   const fmtLbl=()=>{
     if(!inp.value){lbl.textContent='';lbl.classList.add('dp-ph');return;}
     lbl.classList.remove('dp-ph');
@@ -796,7 +805,12 @@ function enhanceDateInput(inp){
     const title=document.createElement('div'); title.className='dp-title'; title.textContent=`${DP_MONTHS[viewM]} ${viewY}`;
     prevB.onclick=e=>{e.stopPropagation();viewM--;if(viewM<0){viewM=11;viewY--;}build();};
     nextB.onclick=e=>{e.stopPropagation();viewM++;if(viewM>11){viewM=0;viewY++;}build();};
-    head.appendChild(prevB);head.appendChild(title);head.appendChild(nextB);
+    if(birth){
+      const now=new Date().getFullYear(),years=[];
+      for(let y=now-15;y>=now-95;y--)years.push([y,y]);
+      head.appendChild(headSelect('Měsíc',DP_MONTHS.map((m,i)=>[i,m]),viewM,v=>{viewM=v;}));
+      head.appendChild(headSelect('Rok',years,viewY,v=>{viewY=v;}));
+    }else{head.appendChild(prevB);head.appendChild(title);head.appendChild(nextB);}
     menu.appendChild(head);
     const dow=document.createElement('div'); dow.className='dp-dow';
     DP_DOW.forEach(d=>{const s=document.createElement('span');s.textContent=d;dow.appendChild(s);});
@@ -844,7 +858,7 @@ function enhanceDateInput(inp){
       viewY=t.getFullYear();viewM=t.getMonth();
       closeMenu();
     };
-    foot.appendChild(clearBtn);foot.appendChild(todayBtn);
+    foot.appendChild(clearBtn);if(!birth)foot.appendChild(todayBtn);
     menu.appendChild(foot);
   };
   const reposition=()=>{
@@ -865,8 +879,8 @@ function enhanceDateInput(inp){
   const openMenu=()=>{
     const t=new Date();
     const base=inp.value?inp.value.split('-').map(Number):null;
-    viewY=base?base[0]:t.getFullYear();
-    viewM=base?base[1]-1:t.getMonth();
+    viewY=base?base[0]:t.getFullYear()-(birth?50:0);
+    viewM=base?base[1]-1:(birth?0:t.getMonth());
     build();
     document.body.appendChild(menu);
     menu.style.left='-9999px';menu.style.top='-9999px';

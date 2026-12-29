@@ -25,6 +25,10 @@ async function req(p, body) {
     assert.match(run(false), /^data:image\/jpeg/); assert.match(run(true), /^data:image\/webp/);
     assert.equal((src.match(/toDataURL\('image\/webp'/g) || []).length, 2, 'WebP z plátna jen přes canvasPhoto (a logo střediska)');
     console.log('✓ iPhone pošle JPEG, ostatní WebP');
+    // datum narození: rok a měsíc ze seznamu (jen šipkami po měsících to bylo přes 500 klepnutí)
+    assert.match(fs.readFileSync(path.join(root, 'deferred-views.html'), 'utf8'), /<input[^>]*data-birth[^>]*id="vfBirthDate"/);
+    assert.match(src, /headSelect\('Rok',years,viewY/); assert.match(src, /headSelect\('Měsíc',DP_MONTHS/);
+    console.log('✓ datum narození má výběr roku a měsíce');
     // 2) server
     procs.push(spawn(process.execPath, [path.join(here, 'fake_postgrest.js'), root, '54329'], { stdio: 'ignore' }));
     for (let i = 0; i < 50; i++) { try { await fetch(DB + 'zenvoria_users'); break; } catch { await wait(100); } }
