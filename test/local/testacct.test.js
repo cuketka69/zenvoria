@@ -35,7 +35,7 @@ const ok = (m) => console.log('✓', m);
   ]);
   const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: BASE, RESEND_API_KEY: '' };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
-  for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
+  for (let i = 0; i < 450; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
   const ids = (r) => r.data.caregivers.map((c) => c.id).sort();
   try {
     let r = await new Client().req('/api/bootstrap'); assert.deepEqual(ids(r), [1]);

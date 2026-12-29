@@ -28,7 +28,7 @@ class Client {
   ]);
   const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: BASE, RESEND_API_KEY: '' };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
-  for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await wait(200); }
+  for (let i = 0; i < 450; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await wait(200); }
   try {
     const sharp = require(path.join(root, 'node_modules/sharp'));
     const png = 'data:image/png;base64,' + (await sharp({ create: { width: 8, height: 8, channels: 3, background: '#4a6' } }).png().toBuffer()).toString('base64');

@@ -25,7 +25,7 @@ class Client {
   await post('zenvoria_caregivers', [{ id: 11, user_id: 'uC', name: 'Jana' }]);
   const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'x-secret-123456789', APP_URL: BASE, RESEND_API_KEY: '' };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
-  for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
+  for (let i = 0; i < 450; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
   try {
     const c = new Client(); assert.equal((await c.req('/api/auth/login', { method: 'POST', body: { email: 'fam@t.cz', password: 'Heslo123' } })).status, 200);
     const res = await Promise.all(Array.from({ length: 15 }, (_, i) => c.req('/api/orders/901/care-notes', { method: 'POST', body: { text: 'Souběžný záznam č. ' + i } })));

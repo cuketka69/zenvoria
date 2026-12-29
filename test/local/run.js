@@ -8,6 +8,7 @@
  *
  *   npm run test:local            # všechny sady
  *   node test/local/run.js city   # jen sady, jejichž název obsahuje „city“
+ *   node test/local/run.js 1/3    # první třetina sad (GitHub je pouští souběžně)
  */
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -15,9 +16,12 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..', '..');
 const filter = process.argv[2] || '';
+const part = /^(\d+)\/(\d+)$/.exec(filter);
 const suites = fs.readdirSync(__dirname)
-  .filter((f) => f.endsWith('.test.js') && f.includes(filter))
-  .sort();
+  .filter((f) => f.endsWith('.test.js') && (part || f.includes(filter)))
+  .sort()
+  .filter((f, i) => !part || i % Number(part[2]) === Number(part[1]) - 1);
+if (!suites.length) { console.error('Žádná sada neodpovídá: ' + filter); process.exit(1); }
 
 let failed = 0;
 for (const f of suites) {

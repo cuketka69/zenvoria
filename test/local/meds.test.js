@@ -36,7 +36,7 @@ const ok = (m) => console.log('✓', m);
   await post('zenvoria_orders', [{ id: 1, oid: 501, cid: 11, family_email: 'fam@t.cz', status: 'confirmed', date: day, time: '07:30', hours: 3 }]);
   const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: BASE, RESEND_API_KEY: '' };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
-  for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
+  for (let i = 0; i < 450; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
   try {
     const fam = new Client(); await fam.login('fam@t.cz');
     let r = await fam.req('/api/family-care-profile', { method: 'POST', body: { client: 'Babička', meds: [

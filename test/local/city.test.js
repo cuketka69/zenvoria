@@ -17,7 +17,7 @@ const post = (t, body) => fetch(DB + t, { method: 'POST', headers: { 'Content-Ty
   ]);
   const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'x-secret-123456789', APP_URL: BASE, RESEND_API_KEY: '' };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
-  for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
+  for (let i = 0; i < 450; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
   try {
     let r = await fetch(BASE + '/pecovatelky/brno'); let h = await r.text();
     assert.equal(r.status, 200); assert.match(h, /<h1>Pečovatelky Brno<\/h1>/); assert.match(h, /Eva Malá/); assert.match(h, /Olga Krátká/); assert.ok(!h.includes('Jana Novotná</'), 'Jana nemá být v seznamu Brna');

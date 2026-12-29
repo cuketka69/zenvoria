@@ -13,7 +13,7 @@ const srv = spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root,
 procs.push(srv);
 let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
 (async () => {
-  for (let i = 0; i < 100; i++) { try { const r = await fetch('http://localhost:3100/api/health'); if (r.ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
+  for (let i = 0; i < 450; i++) { try { const r = await fetch('http://localhost:3100/api/health'); if (r.ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
   const t = spawn(process.execPath, [path.join(here, 'mfa.e2e.js'), 'http://localhost:3100'], { stdio: 'inherit' });
   t.on('exit', (code) => { if (code) console.log('\n--- server log (tail) ---\n' + log.split('\n').slice(-40).join('\n')); kill(); process.exit(code); });
 })();

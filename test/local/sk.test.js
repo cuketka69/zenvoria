@@ -17,12 +17,12 @@ function czechLeft(text) {
 async function startServer(port, country) {
   const env = { ...process.env, PORT: String(port), SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: CZ, RESEND_API_KEY: '', DEFAULT_COUNTRY: country };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
-  for (let i = 0; i < 150; i++) { try { if ((await fetch(`http://localhost:${port}/api/health`)).ok) return; } catch {} await wait(200); }
+  for (let i = 0; i < 450; i++) { try { if ((await fetch(`http://localhost:${port}/api/health`)).ok) return; } catch {} await wait(200); }
   throw new Error('server neběží');
 }
 async function assetReady(base) {
   // minifikace běží po startu na pozadí — počkej, až úvodní stránka odkazuje na .min.js
-  for (let i = 0; i < 150; i++) { const h = await (await fetch(base + '/')).text(); if (/\.min\.js\?v=/.test(h)) return h; await wait(200); }
+  for (let i = 0; i < 450; i++) { const h = await (await fetch(base + '/')).text(); if (/\.min\.js\?v=/.test(h)) return h; await wait(200); }
   throw new Error('assety se neminifikovaly');
 }
 (async () => {
@@ -136,7 +136,7 @@ async function assetReady(base) {
     console.log('✓ slovenské adresy stránek (/hladat-opatrovatelku…), české se na .sk přesměrují');
     // poloha pečovatelky se doplní podle obcí její země (úloha běží hned po startu serveru)
     let cgs = [];
-    for (let i = 0; i < 50; i++) { cgs = await (await fetch(DB + 'zenvoria_caregivers?id=in.(501,502)')).json(); if (cgs.every((c) => c.lat != null)) break; await wait(200); }
+    for (let i = 0; i < 300; i++) { cgs = await (await fetch(DB + 'zenvoria_caregivers?id=in.(501,502)')).json(); if (cgs.every((c) => c.lat != null)) break; await wait(200); }
     const skCg = cgs.find((c) => c.id === 501), czCg = cgs.find((c) => c.id === 502);
     assert.ok(skCg && Math.abs(skCg.lat - 48.7164) < 0.01 && Math.abs(skCg.lng - 21.2611) < 0.01, 'slovenská pečovatelka z Košic: ' + JSON.stringify(skCg && [skCg.lat, skCg.lng]));
     assert.ok(czCg && Math.abs(czCg.lat - 49.35) < 0.01, 'česká pečovatelka z Košic u Tábora: ' + JSON.stringify(czCg && [czCg.lat, czCg.lng]));

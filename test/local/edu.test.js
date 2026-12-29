@@ -22,7 +22,7 @@ class Client {
 async function start(port, country) {
   const env = { ...process.env, PORT: String(port), SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: `http://localhost:${port}`, RESEND_API_KEY: '', DEFAULT_COUNTRY: country };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
-  for (let i = 0; i < 150; i++) { try { if ((await fetch(`http://localhost:${port}/api/health`)).ok) return; } catch {} await wait(200); }
+  for (let i = 0; i < 450; i++) { try { if ((await fetch(`http://localhost:${port}/api/health`)).ok) return; } catch {} await wait(200); }
   throw new Error('server neběží');
 }
 const ok = (m) => console.log('✓', m);

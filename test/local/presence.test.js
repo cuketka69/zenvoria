@@ -8,7 +8,7 @@ procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, 
 const setSeen = (iso) => fetch('http://127.0.0.1:54329/rest/v1/zenvoria_users?id=eq.u-cg', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ last_seen: iso }) });
 const get = async () => (await fetch('http://localhost:3100/api/presence/caregiver/1')).json();
 (async () => {
-  for (let i = 0; i < 100; i++) { try { if ((await fetch('http://localhost:3100/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
+  for (let i = 0; i < 450; i++) { try { if ((await fetch('http://localhost:3100/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
   const H = 3600e3, now = Date.now();
   const pragueMidnight = (() => { const d = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Prague' }); for (let h = -3; h <= 3; h++) { const t = Date.parse(d + 'T00:00:00Z') - h * H; if (new Date(t).toLocaleString('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', hour12: false }) === '00' && new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Prague' }) === d) return t; } })();
   const cases = [

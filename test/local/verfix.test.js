@@ -36,7 +36,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await post('zenvoria_verifications', [{ id: 7, email: 'cg@t.cz', name: 'Eva Pečovatelka', loc: 'Brno', rate: 200, exp: 3, status: 'submitted', date: '2026-11-18', files: {} }]);
   const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'test-secret-1234567890', APP_URL: BASE, RESEND_API_KEY: 're_test', MAIL_ENABLED: '1', NODE_OPTIONS: `--require ${hook}` };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
-  for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await wait(200); }
+  for (let i = 0; i < 450; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await wait(200); }
   try {
     const fam = new Client(); await fam.req('/api/auth/login', { method: 'POST', body: { email: 'fam@t.cz', password: 'Heslo123' } });
     let r = await fam.req('/api/verifications/7/request-fix', { method: 'POST', body: { issues: ['selfie'] } });

@@ -24,7 +24,7 @@ const dow = (key) => (new Date(key + 'T12:00:00Z').getUTCDay() + 6) % 7; // 0 = 
   await post('zenvoria_orders', [{ id: 1, oid: 1, cid: 21, status: 'confirmed', date: tomorrow, time: '08:00', hours: 2 }]);
   const env = { ...process.env, PORT: '3100', SUPABASE_URL: 'http://127.0.0.1:54329', SUPABASE_SERVICE_ROLE_KEY: 'k', SESSION_SECRET: 'x-secret-123456789', APP_URL: BASE, RESEND_API_KEY: '' };
   procs.push(spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, env, stdio: 'ignore' }));
-  for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
+  for (let i = 0; i < 450; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
   const get = async (id) => { const r = await fetch(BASE + `/api/caregivers/${id}/next-slot`); return { status: r.status, data: await r.json() }; };
   try {
     let r = await get(21); assert.deepEqual(r.data.slot, { date: tomorrow, time: '10:00' }); console.log('✓ obsazený 8–10 přeskočen → zítra 10:00', JSON.stringify(r.data));
