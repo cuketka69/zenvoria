@@ -1437,6 +1437,18 @@
   .ver-done-scroll thead th{background:transparent;z-index:1}
   .audit-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
   .audit-meta .chip{padding:4px 9px;font-size:11px}
+  .audit-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:0 0 14px}
+  .audit-filters>[hidden]{display:none}
+  .audit-filters .audit-search{grid-column:1/-1}
+  .audit-hint{margin:0 0 14px;font-size:13.5px;color:var(--muted)}
+  .audit-tools{display:flex;justify-content:flex-end;margin:0 0 10px}
+  .audit-more{display:flex;justify-content:center;margin-top:16px}
+  .audit-more [hidden]{display:none}
+  .audit-table td{vertical-align:top}
+  .audit-table td b{display:block;color:var(--navy-900)}
+  .audit-table .audit-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .audit-table .audit-tel{display:block;margin-top:3px;font-weight:600;color:var(--navy-900)}
+  .audit-table .audit-day td{padding:18px 12px 8px;font-weight:700;color:var(--navy-900);background:var(--cream)}
   @media(max-width:900px){
     .adm-table th:nth-child(3),.adm-table td:nth-child(3){display:none}
     .adm-table{font-size:12.5px}
@@ -1459,6 +1471,15 @@
   }
   /* pod 480px se sloupce tabulky pečovatelek přestanou vejít vedle sebe za jakoukoli rozumnou
      míru zmenšení → přepnout na karty (řádek = box, hodnoty pod sebou s popiskem) */
+  /* audit log na užším displeji: řádek = blok, podrobnosti zůstanou vidět (obecné pravidlo 3. sloupec schovává) */
+  @media(max-width:900px){
+    .audit-table thead{display:none}
+    .audit-table,.audit-table tbody,.audit-table tr,.audit-table td,.audit-table td:nth-child(3){display:block;width:100%}
+    .audit-table tr{padding:10px 0;border-bottom:1px solid var(--line)}
+    .audit-table td{padding:2px 0!important;border-bottom:none!important;font-size:13.5px}
+    .audit-table .audit-day{padding:0;border-bottom:none}
+    .audit-table .audit-day td{padding:12px 10px 8px!important;margin-top:8px;border-radius:10px}
+  }
   @media(max-width:706px){
     .adm-table-stack thead{display:none}
     .adm-table-stack,.adm-table-stack tbody,.adm-table-stack tr{display:block;width:100%}

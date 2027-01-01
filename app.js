@@ -5637,18 +5637,84 @@ function deleteAdminOrder(){
   });
 }
 
-async function renderAdminAudit(){
-  const body=document.getElementById('admAuditBody');
-  const count=document.getElementById('admAuditCount');
+/* ---- ADMIN: audit logy — filtruje a stránkuje server, aby šla projít celá historie ---- */
+const AUDIT_PAGE=100;
+let auditPeople={},auditHasMore=false,auditTotal=null,auditOffset=0,auditSeq=0,auditSearchTimer=null;
+function auditDayStart(shift=0,base=new Date()){return new Date(base.getFullYear(),base.getMonth(),base.getDate()+shift);}
+function auditRange(){
+  const p=document.getElementById('admAuditPeriod').value;
+  if(p==='today')return[auditDayStart(0),null];
+  if(p==='yesterday')return[auditDayStart(-1),auditDayStart(0)];
+  if(p==='7'||p==='30')return[auditDayStart(1-Number(p)),null];
+  if(p==='day'){
+    const[y,m,d]=(document.getElementById('admAuditDay').value||'').split('-').map(Number);
+    if(y&&m&&d)return[new Date(y,m-1,d),new Date(y,m-1,d+1)];
+  }
+  return[null,null];
+}
+function auditQuery(){
+  const val=id=>(document.getElementById(id)?.value||'').trim();
+  const qs=new URLSearchParams({limit:String(AUDIT_PAGE)});
+  if(val('admAuditGroup'))qs.set('group',val('admAuditGroup'));
+  if(val('admAuditStatus'))qs.set('status',val('admAuditStatus'));
+  const[from,to]=auditRange();
+  if(from)qs.set('from',from.toISOString());
+  if(to)qs.set('to',to.toISOString());
+  const q=val('admAuditSearch');
+  if(q){
+    qs.set('q',q);
+    // hledat jde i českým názvem akce („Přihlášení“) — server zná jen její kód
+    const actions=Object.entries(AUDIT_ACTION_LABELS).filter(([,label])=>guideNorm(label).includes(guideNorm(q))).map(([k])=>k);
+    if(actions.length)qs.set('actions',actions.join(','));
+  }
+  return qs;
+}
+function renderAdminAudit(){return reloadAdminAudit();}
+function queueAdminAuditSearch(){clearTimeout(auditSearchTimer);auditSearchTimer=setTimeout(()=>reloadAdminAudit(),350);}
+async function reloadAdminAudit(){
+  clearTimeout(auditSearchTimer);
+  const body=document.getElementById('admAuditBody'),count=document.getElementById('admAuditCount'),more=document.getElementById('admAuditMore');
+  const period=document.getElementById('admAuditPeriod').value;
+  const day=document.getElementById('admAuditDay');
+  document.getElementById('admAuditDayBox').hidden=period!=='day';
+  document.getElementById('admAuditHint').hidden=document.getElementById('admAuditGroup').value!=='unfinished';
+  const seq=++auditSeq;
+  AUDIT_LOGS=[];auditPeople={};auditOffset=0;auditHasMore=false;auditTotal=null;more.hidden=true;
+  if(period==='day'&&!day.value){
+    count.textContent='0';
+    body.innerHTML='<tr><td colspan="4" class="empty">Vyberte den, který chcete zobrazit.</td></tr>';
+    return;
+  }
   body.innerHTML='<tr><td colspan="4" class="empty">Načítám audit logy…</td></tr>';
   count.textContent='…';
+  await fetchAdminAuditPage(seq);
+}
+async function loadMoreAdminAudit(){
+  const more=document.getElementById('admAuditMore');
+  more.disabled=true;more.textContent='Načítám…';
+  try{await fetchAdminAuditPage(auditSeq);}
+  finally{more.disabled=false;more.textContent='Načíst starší';}
+}
+async function fetchAdminAuditPage(seq){
+  const qs=auditQuery();
+  qs.set('offset',String(auditOffset));
   try{
-    const r=await api('/admin/audit-logs?limit=80');
-    AUDIT_LOGS=r.logs||[];
-    applyAdminAuditFilters();
+    const r=await api('/admin/audit-logs?'+qs);
+    if(seq!==auditSeq)return; // mezitím se změnil filtr
+    const logs=r.logs||[];
+    // nové události posouvají stránkování, takže se na hranici může záznam zopakovat
+    const known=new Set(AUDIT_LOGS.map(l=>l.id));
+    AUDIT_LOGS=AUDIT_LOGS.concat(logs.filter(l=>!known.has(l.id)));
+    Object.assign(auditPeople,r.people||{});
+    auditOffset+=logs.length;
+    auditHasMore=!!r.hasMore;
+    auditTotal=typeof r.total==='number'?r.total:null;
+    renderAdminAuditRows(AUDIT_LOGS);
   }catch(e){
-    count.textContent='0';
-    body.innerHTML=`<tr><td colspan="4" class="empty">Audit logy se nepodařilo načíst: ${esc(e.message||'neznámá chyba')}.</td></tr>`;
+    if(seq!==auditSeq)return;
+    if(AUDIT_LOGS.length){toastApiError(e,'Starší záznamy se nepodařilo načíst.');return;}
+    document.getElementById('admAuditCount').textContent='0';
+    document.getElementById('admAuditBody').innerHTML=`<tr><td colspan="4" class="empty">Audit logy se nepodařilo načíst: ${esc(e.message||'neznámá chyba')}.</td></tr>`;
   }
 }
 
@@ -6923,10 +6989,21 @@ Object.assign(AUDIT_ACTION_LABELS,{
   'email.send':'Odeslání e-mailu',
   'notification.create':'Vytvoření notifikace',
   'chat.message.send':'Odeslání zprávy v chatu',
-  'chat.message.forward':'Přeposlání zprávy v chatu'
+  'chat.message.forward':'Přeposlání zprávy v chatu',
+  'chat.conversation.delete_for_me':'Skrytí konverzace',
+  'auth.login_mfa':'Přihlášení s ověřovacím kódem',
+  'auth.verifyEmail':'Potvrzení e-mailu',
+  'auth.self_delete':'Zrušení vlastního účtu',
+  'users.me.profile.update':'Úprava vlastního profilu',
+  'admin.order.update':'Úprava objednávky',
+  'admin.order.delete':'Smazání objednávky',
+  'admin.report.resolve':'Vyřízení nahlášení',
+  'admin.caregivers.notifyUpsell':'Nabídka tarifu pečovatelkám',
+  'admin.stripe.configure':'Nastavení plateb (Stripe)',
+  'admin.openai.configure':'Nastavení nápovědy (OpenAI)'
 });
 Object.assign(AUDIT_ROLE_LABELS,{system:'Systém'});
-Object.assign(AUDIT_TARGET_LABELS,{email:'E-mail',notification:'Notifikace',conversation:'Konverzace'});
+Object.assign(AUDIT_TARGET_LABELS,{report:'Nahlášení',email:'E-mail',notification:'Notifikace',conversation:'Konverzace'});
 Object.assign(AUDIT_META_KEYS,{
   to:'Komu',
   subject:'Předmět',
@@ -7005,68 +7082,83 @@ function openAuditEmail(idx){
   document.body.appendChild(ov);
   document.body.style.overflow='hidden';
 }
-/* cíl: „Uživatel · 3e4f61a2…" (zkráceně, plné ID v title) */
+/* cíl: jméno účtu, jinak „Uživatel · 3e4f61a2…" (zkráceně, plné ID v title) */
 function auditTargetHtml(log){
-  if(!log.targetType&&!log.targetId)return '<span>—</span>';
+  if(!log.targetType&&!log.targetId)return '';
   const typ=log.targetType?esc(auditTargetLabel(log.targetType)):'';
+  const person=auditPeople[log.targetId];
+  // událost o sobě samém (přihlášení, registrace): kdo to je, už stojí ve sloupci Kdo
+  if(log.targetId&&log.targetId===log.actorId)return '';
   let id=log.targetId?String(log.targetId):'';
   const full=id;
   if(/^[0-9a-f-]{20,}$/i.test(id))id=id.slice(0,8)+'…';
-  const idHtml=id?`<span class="mono" title="${esc(full)}">${esc(id)}</span>`:'';
+  const idHtml=person&&person.name?`<span title="${esc(full)}">${esc(person.name)}</span>`:(id?`<span class="mono" title="${esc(full)}">${esc(id)}</span>`:'');
   return `<span>${[typ,idHtml].filter(Boolean).join(' · ')}</span>`;
+}
+const AUDIT_REG_STATES={
+  email:['E-mail není potvrzený','bad'],
+  form:['Chybí formulář s doklady','bad'],
+  fix:['Má opravit žádost','bad'],
+  waiting:['Žádost čeká na schválení','wait'],
+  rejected:['Žádost zamítnuta','off'],
+  done:['Ověření hotové','ok']
+};
+function auditWhoHtml(log){
+  const p=auditPeople[log.actorId];
+  const email=log.actorEmail||(p&&p.email)||'';
+  const role=log.actorRole&&log.actorRole!=='system'?`<span class="chip">${esc(auditRoleLabel(log.actorRole))}</span>`:'';
+  const gone=log.action==='auth.register'&&!p?'<span class="badge off">Účet už neexistuje</span>':'';
+  const st=log.action==='auth.register'&&p&&p.state&&AUDIT_REG_STATES[p.state];
+  const state=st?`<span class="badge ${st[1]}">${esc(st[0])}</span>`:'';
+  // telefon jen u registrací, kde ho správce potřebuje k oslovení
+  const tel=log.action==='auth.register'&&p&&p.phone?`<a class="audit-tel" href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}">${esc(p.phone)}</a>`:'';
+  return `${p&&p.name?`<b>${esc(p.name)}</b>`:''}
+    <span class="mono">${esc(email||log.actorId||(log.actorRole==='system'?'Systém':'—'))}</span>
+    ${tel}
+    ${state||gone||role?`<div class="audit-meta">${state}${gone}${role}</div>`:''}`;
+}
+/* nadpis dne: „Dnes · pátek 1. ledna 2027“ */
+function auditDayLabel(d){
+  const full=d.toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const t=auditDayStart(0,d).getTime();
+  const near=t===auditDayStart(0).getTime()?'Dnes':(t===auditDayStart(-1).getTime()?'Včera':'');
+  return near?`${near} · ${full}`:full.charAt(0).toUpperCase()+full.slice(1);
 }
 
 function renderAdminAuditRows(list){
   const body=document.getElementById('admAuditBody');
-  const count=document.getElementById('admAuditCount');
   FILTERED_AUDIT_LOGS=list;
-  count.textContent=list.length;
-  body.innerHTML=list.length?list.map(log=>{
-    const actor=esc(log.actorEmail||log.actorId||'—');
-    const idx=FILTERED_AUDIT_LOGS.indexOf(log);
+  document.getElementById('admAuditCount').textContent=auditTotal!=null?auditTotal:(list.length+(auditHasMore?'+':''));
+  document.getElementById('admAuditMore').hidden=!auditHasMore;
+  let lastDay='';
+  body.innerHTML=list.length?list.map((log,idx)=>{
+    const when=new Date(log.createdAt);
+    const day=when.toDateString();
+    const head=day!==lastDay?`<tr class="audit-day"><td colspan="4">${esc(auditDayLabel(when))}</td></tr>`:'';
+    lastDay=day;
     const canOpenEmail=log.action==='email.send'&&log.metadata&&log.metadata.emailSnapshot;
     const changes=log.metadata&&Array.isArray(log.metadata.changes)?log.metadata.changes:[];
     const meta=log.metadata&&typeof log.metadata==='object'
       ?Object.entries(log.metadata).filter(([k])=>k!=='emailSnapshot'&&k!=='changes').slice(0,6).map(([k,v])=>auditMetaChip(k,v)).join('')
       :'';
-    const statusCls=log.status==='success'?'ok':(log.status==='failed'?'bad':'wait');
-    return `<tr>
+    return `${head}<tr>
+      <td class="audit-time">${when.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</td>
       <td>
         <b title="${esc(log.action)}">${esc(auditActionLabel(log.action))}</b>
-        <div class="audit-meta">
-          <span class="badge ${statusCls}">${esc(auditStatusLabel(log.status))}</span>
-          ${log.actorRole?`<span class="chip">${esc(auditRoleLabel(log.actorRole))}</span>`:''}
+        ${log.status!=='success'||canOpenEmail?`<div class="audit-meta">
+          ${log.status!=='success'?`<span class="badge ${log.status==='failed'?'bad':'wait'}">${esc(auditStatusLabel(log.status))}</span>`:''}
           ${canOpenEmail?`<button type="button" class="btn btn-ghost btn-sm" onclick="openAuditEmail(${idx})">Otevřít e-mail</button>`:''}
-        </div>
+        </div>`:''}
       </td>
-      <td>
-        <span class="mono">${actor}</span>
-        ${log.ip?`<span class="small">IP: ${esc(log.ip)}</span>`:''}
-      </td>
+      <td>${auditWhoHtml(log)}</td>
       <td>
         ${auditTargetHtml(log)}
         ${auditChangesHtml(changes)}
         ${meta?`<div class="audit-meta">${meta}</div>`:''}
-      </td>
-      <td>
-        <b>${fmtDate(log.createdAt)}</b>
-        <span class="small">${new Date(log.createdAt).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span>
+        ${log.ip?`<span class="small">IP: ${esc(log.ip)}</span>`:''}
       </td>
     </tr>`;
   }).join(''):'<tr><td colspan="4" class="empty">Žádné audit logy neodpovídají zvolenému filtru.</td></tr>';
-}
-
-function applyAdminAuditFilters(){
-  const q=(document.getElementById('admAuditSearch')?.value||'').trim().toLowerCase();
-  const status=(document.getElementById('admAuditStatus')?.value||'').trim().toLowerCase();
-  const filtered=AUDIT_LOGS.filter(log=>{
-    const metaText=log.metadata?JSON.stringify(log.metadata):'';
-    const hay=[log.action,auditActionLabel(log.action),log.actorEmail,log.actorId,log.targetType,auditTargetLabel(log.targetType),log.targetId,auditRoleLabel(log.actorRole),metaText].filter(Boolean).join(' ').toLowerCase();
-    if(q && !hay.includes(q)) return false;
-    if(status && String(log.status||'').toLowerCase()!==status) return false;
-    return true;
-  });
-  renderAdminAuditRows(filtered);
 }
 
 function exportAdminAuditCsv(){

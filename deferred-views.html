@@ -1062,39 +1062,71 @@
 <!-- ============ ADMIN · AUDIT LOGY ============ -->
 <div class="view" id="view-admin-audit">
   <div class="wrap">
-    <div class="page-head"><h1>Audit logy</h1><p>Přehled citlivých akcí v systému: přihlášení, změny hesla a admin zásahy.</p></div>
+    <div class="page-head"><h1>Audit logy</h1><p>Historie všeho, co se na webu stalo: registrace, přihlášení, odeslané e-maily i zásahy správce.</p></div>
     <div class="panel">
-      <div class="panel-h"><b>Poslední události</b><span class="count" id="admAuditCount">0</span></div>
-      <div class="grid2" style="margin:0 0 16px 0">
+      <div class="panel-h"><b>Události</b><span class="count" id="admAuditCount">0</span></div>
+      <div class="audit-filters">
         <div>
-          <label class="lbl">Hledat podle akce nebo e-mailu</label>
-          <input class="inp" id="admAuditSearch" placeholder="Např. auth.login nebo email@domena.cz" oninput="applyAdminAuditFilters()">
-        </div>
-        <div>
-          <label class="lbl">Status</label>
-          <select class="inp" id="admAuditStatus" onchange="applyAdminAuditFilters()">
-            <option value="">Všechny statusy</option>
-            <option value="success">success</option>
-            <option value="failed">failed</option>
+          <label class="lbl" for="admAuditGroup">Co zobrazit</label>
+          <select class="inp" id="admAuditGroup" onchange="reloadAdminAudit()">
+            <option value="">Všechny události</option>
+            <option value="unfinished">Nedokončené registrace</option>
+            <option value="registrations">Registrace</option>
+            <option value="verifications">Ověření</option>
+            <option value="logins">Přihlášení</option>
+            <option value="accounts">Hesla a změny účtu</option>
+            <option value="emails">Odeslané e-maily</option>
+            <option value="notifications">Notifikace</option>
+            <option value="chat">Chat</option>
+            <option value="admin">Zásahy správce</option>
           </select>
         </div>
+        <div>
+          <label class="lbl" for="admAuditPeriod">Období</label>
+          <select class="inp" id="admAuditPeriod" onchange="reloadAdminAudit()">
+            <option value="">Celá historie</option>
+            <option value="today">Dnes</option>
+            <option value="yesterday">Včera</option>
+            <option value="7">Posledních 7 dní</option>
+            <option value="30">Posledních 30 dní</option>
+            <option value="day">Vybrat den…</option>
+          </select>
+        </div>
+        <div id="admAuditDayBox" hidden>
+          <label class="lbl" for="admAuditDay">Den</label>
+          <input type="date" class="inp" id="admAuditDay" onchange="reloadAdminAudit()">
+        </div>
+        <div>
+          <label class="lbl" for="admAuditStatus">Výsledek</label>
+          <select class="inp" id="admAuditStatus" onchange="reloadAdminAudit()">
+            <option value="">Vše</option>
+            <option value="success">Úspěch</option>
+            <option value="failed">Selhalo</option>
+          </select>
+        </div>
+        <div class="audit-search">
+          <label class="lbl" for="admAuditSearch">Hledat jméno, e-mail nebo akci</label>
+          <input class="inp" id="admAuditSearch" placeholder="Např. Nováková nebo email@domena.cz" oninput="queueAdminAuditSearch()">
+        </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;margin:0 0 16px 0">
-        <button class="btn btn-ghost" type="button" onclick="exportAdminAuditCsv()">Exportovat CSV</button>
+      <p class="audit-hint" id="admAuditHint" hidden>Lidé, kteří si vytvořili účet, ale ještě nemají hotové ověření. U každého vidíte, co mu chybí, a kontakt na něj.</p>
+      <div class="audit-tools">
+        <button class="btn btn-ghost btn-sm" type="button" onclick="exportAdminAuditCsv()">Exportovat CSV</button>
       </div>
       <div class="table-scroll">
-        <table class="adm-table">
+        <table class="adm-table audit-table">
           <thead>
             <tr>
+              <th>Čas</th>
               <th>Akce</th>
               <th>Kdo</th>
-              <th>Cíl</th>
-              <th>Čas</th>
+              <th>Podrobnosti</th>
             </tr>
           </thead>
           <tbody id="admAuditBody"></tbody>
         </table>
       </div>
+      <div class="audit-more"><button class="btn btn-ghost" type="button" id="admAuditMore" onclick="loadMoreAdminAudit()" hidden>Načíst starší</button></div>
     </div>
   </div>
 </div>

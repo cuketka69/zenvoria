@@ -9716,19 +9716,114 @@ app.get('/api/admin/stats', requireRole('admin'), h(async (req, res) => {
   });
 }));
 
+/* Audit log: druhy událostí pro filtr v administraci */
+const AUDIT_GROUPS = {
+  registrations: 'action=in.(auth.register,auth.verifyEmail,auth.self_delete)',
+  logins: 'action=in.(auth.login,auth.login_mfa,auth.logout)',
+  accounts: 'action=in.(auth.change_password,auth.forgot_password,auth.reset_password,auth.change_email.request,auth.change_email.code_sent,auth.change_email.confirm,users.me.profile.update)',
+  verifications: 'action=like.admin.verification.*',
+  emails: 'action=eq.email.send',
+  notifications: 'action=eq.notification.create',
+  chat: 'action=like.chat.*',
+  admin: 'action=like.admin.*',
+};
+const AUDIT_COLS = 'id,action,actor_id,actor_email,actor_role,target_type,target_id,status,ip,user_agent,metadata,created_at';
+const AUDIT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const auditFold = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// v jakém kroku registrace člověk je (jen pečující; rodiny mají pouze potvrzení e-mailu)
+async function auditRegistrationStates(users) {
+  const caregivers = users.filter((u) => u.role === 'caregiver');
+  const [verRows, cgRows] = caregivers.length
+    ? await Promise.all([
+      restSelect(T.verifications, 'select=id,email,status,reason&order=id.asc'),
+      restSelect(T.caregivers, 'select=user_id,email,verified&verified=eq.true'),
+    ])
+    : [[], []];
+  const lastVer = new Map();
+  for (const v of (verRows || [])) lastVer.set(String(v.email || '').toLowerCase(), v);
+  const done = new Set((cgRows || []).flatMap((x) => [String(x.user_id || ''), String(x.email || '').toLowerCase()]).filter(Boolean));
+  const out = {};
+  for (const u of users) {
+    const email = String(u.email || '').toLowerCase();
+    const ver = lastVer.get(email);
+    let state = null;
+    if (u.role === 'caregiver' && (done.has(String(u.id)) || done.has(email))) state = 'done';
+    else if (u.role === 'caregiver' && ver) {
+      state = ver.status === 'approved' ? 'done'
+        : (ver.status === 'rejected' ? (String(ver.reason || '').startsWith(VERIFY_FIX_PREFIX) ? 'fix' : 'rejected') : 'waiting');
+    } else if (!u.email_verified) state = 'email';
+    else if (u.role === 'caregiver') state = 'form';
+    out[u.id] = state;
+  }
+  return out;
+}
+const AUDIT_UNFINISHED_STATES = new Set(['email', 'form', 'fix']);
 app.get('/api/admin/audit-logs', requireRole('admin'), h(async (req, res) => {
-  const limit = Math.min(200, Math.max(1, Number(req.query.limit || 80)));
+  const limit = Math.min(200, Math.max(1, Math.floor(Number(req.query.limit)) || 80));
+  const offset = Math.min(100000, Math.max(0, Math.floor(Number(req.query.offset)) || 0));
+  const group = trimmedString(req.query.group, 40);
+  const unfinished = group === 'unfinished';
   const filters = [];
   const targetType = trimmedString(req.query.targetType, 80);
   const targetId = trimmedString(req.query.targetId, 120);
   if (targetType) filters.push(`target_type=eq.${encodeURIComponent(targetType)}`);
   if (targetId) filters.push(`target_id=eq.${encodeURIComponent(targetId)}`);
-  const rows = await restSelect(
-    T.auditLogs,
-    `select=id,action,actor_id,actor_email,actor_role,target_type,target_id,status,ip,user_agent,metadata,created_at${filters.length ? '&' + filters.join('&') : ''}&order=created_at.desc&limit=${limit}`
-  );
+  if (unfinished) filters.push('action=eq.auth.register');
+  else if (Object.prototype.hasOwnProperty.call(AUDIT_GROUPS, group)) filters.push(AUDIT_GROUPS[group]);
+  if (['success', 'failed'].includes(req.query.status)) filters.push(`status=eq.${req.query.status}`);
+  // období: hranice dnů počítá prohlížeč (podle času správce), server dostane hotové okamžiky
+  for (const [key, op] of [['from', 'gte'], ['to', 'lt']]) {
+    const raw = trimmedString(req.query[key], 40);
+    const d = raw ? new Date(raw) : null;
+    if (d && Number.isFinite(d.getTime())) filters.push(`created_at=${op}.${encodeURIComponent(d.toISOString())}`);
+  }
+  // hledání přes celou historii: e-mail, jméno (i bez háčků), adresát e-mailu, kód nebo název akce
+  const q = trimmedString(req.query.q, 80).replace(/["\\*,()%]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (q) {
+    const needle = auditFold(q);
+    const people = await restSelect(T.users, 'select=id,name,email');
+    const ids = (people || []).filter((u) => auditFold(`${u.name || ''} ${u.email || ''}`).includes(needle)).map((u) => String(u.id)).slice(0, 60);
+    const actions = String(req.query.actions || '').split(',').filter((a) => /^[a-zA-Z_.]{1,60}$/.test(a)).slice(0, 40);
+    const like = `ilike."*${encodeURIComponent(q)}*"`;
+    const alts = [`actor_email.${like}`, `action.${like}`, `target_id.${like}`, `metadata->>to.${like}`, `metadata->>subject.${like}`];
+    if (ids.length) alts.push(`actor_id.in.(${pgInList(ids)})`, `target_id.in.(${pgInList(ids)})`);
+    if (actions.length) alts.push(`action.in.(${pgInList(actions)})`);
+    filters.push(`or=(${alts.join(',')})`);
+  }
+  const where = filters.length ? '&' + filters.join('&') : '';
+  const order = '&order=created_at.desc,id.desc';
+  const userCols = 'select=id,name,email,phone,role,email_verified';
+  let rows; let total = null;
+  if (unfinished) {
+    // účet má, ale ověření nedokončil: projdou se registrace a nechají se jen ty, kde je krok stále na uchazeči
+    const [regs, users] = await Promise.all([
+      restSelect(T.auditLogs, `select=${AUDIT_COLS}${where}${order}&limit=1000`),
+      restSelect(T.users, `${userCols}&role=eq.caregiver&status=eq.active`),
+    ]);
+    const real = (users || []).filter((u) => !isTestEmail(u.email));
+    const states = await auditRegistrationStates(real);
+    const all = (regs || []).filter((r) => AUDIT_UNFINISHED_STATES.has(states[r.target_id]));
+    total = all.length;
+    rows = all.slice(offset, offset + limit + 1);
+  } else {
+    rows = (await restSelect(T.auditLogs, `select=${AUDIT_COLS}${where}${order}&offset=${offset}&limit=${limit + 1}`)) || [];
+  }
+  const hasMore = rows.length > limit;
+  rows = rows.slice(0, limit);
+  // jména a telefony k účtům, kterých se události týkají (smazané účty ve výsledku chybí)
+  const ids = [...new Set(rows.flatMap((r) => [r.actor_id, r.target_id]).filter((id) => AUDIT_UUID_RE.test(String(id || ''))))];
+  const people = {};
+  for (let i = 0; i < ids.length; i += 100) {
+    const found = (await restSelect(T.users, `${userCols}&id=in.(${pgInList(ids.slice(i, i + 100))})`)) || [];
+    for (const u of found) people[u.id] = u;
+  }
+  const registered = rows.filter((r) => r.action === 'auth.register').map((r) => people[r.target_id]).filter(Boolean);
+  const states = registered.length ? await auditRegistrationStates(registered) : {};
   res.json({
-    logs: (rows || []).map((row) => ({
+    hasMore,
+    total,
+    people: Object.fromEntries(Object.values(people).map((u) => [u.id, { name: u.name || '', email: u.email || '', phone: u.phone || '', role: u.role, state: states[u.id] || null }])),
+    logs: rows.map((row) => ({
       id: row.id,
       action: row.action,
       actorId: row.actor_id,
