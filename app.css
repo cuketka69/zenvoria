@@ -3255,3 +3255,34 @@ html.zv-motion .zv-rv.zv-in{opacity:1;transform:none;filter:none}
 .vf-draft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:11px 14px;margin-bottom:18px;border:1px solid rgba(198,163,92,.45);border-radius:12px;font-size:14px}
 .vf-draft[hidden]{display:none}
 .vf-draft-info{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+
+/* ---- oznámení: každé na vlastní kartě, nepřečtené jsou zlatě zvýrazněné ---- */
+.notif-panel{width:min(400px,92vw);padding:14px;max-height:min(560px,76vh)}
+.notif-panel-head{padding:2px 4px 14px;margin-bottom:12px;border-bottom:1px solid rgba(220,192,134,.2)}
+.notif-panel-head b{font-size:16px}
+#notifPanelBody{display:flex;flex-direction:column;gap:10px}
+.notif-item{align-items:center;gap:13px;padding:13px 14px;border-radius:14px;border:1px solid rgba(220,192,134,.16);background:rgba(255,255,255,.025);
+  transition:background .18s,border-color .18s}
+.notif-item.unread{border-color:rgba(220,192,134,.42);background:rgba(220,192,134,.085)}
+.notif-item:hover{border-color:rgba(220,192,134,.7);background:rgba(220,192,134,.15)}
+.notif-item:focus-visible{outline:2px solid #DCC086;outline-offset:2px}
+.notif-ic{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:1px solid rgba(220,192,134,.35);
+  color:#DCC086;font-size:14px;font-weight:700;letter-spacing:.03em}
+.notif-item.unread .notif-ic{border-color:transparent;background:linear-gradient(180deg,#E2C88E 0%,#C6A35C 100%);color:#0D2A20}
+.notif-item-body b{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.notif-item.read .notif-item-body b{font-weight:600;opacity:.82}
+.notif-item-body .notif-kind{margin:0 0 3px;font-size:12px;color:#DCC086}
+.notif-item-body .notif-text{margin-top:3px;font-size:13px;line-height:1.4}
+.notif-item .notif-item-time{flex:0 0 auto;align-self:flex-start;margin:1px 0 0;font-size:12px;white-space:nowrap}
+@media (max-width:640px){
+  /* na mobilu se okno kotví k celé liště, jinak vyčnívalo vlevo mimo obrazovku */
+  #notifBtnWrap{position:static}
+  #notifBtn{position:relative}
+  .notif-panel{left:12px;right:12px;width:auto;top:calc(100% + 8px)}
+}
+
+/* ---- počet u zvonečku a zpráv: zlatý odznak jako u tlačítka účtu (dřív červený, poskakoval) ---- */
+.msg-btn .msg-badge{top:-7px;right:-7px;min-width:21px;height:21px;padding:0 6px;border:0;border-radius:999px;background:linear-gradient(180deg,#E2C88E 0%,#C6A35C 100%);
+  color:#0D2A20;font:700 12px/21px 'Hanken Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2.5px #0D2A20,0 3px 10px rgba(0,0,0,.35);animation:none}
+.msg-btn .msg-badge[hidden]{display:none}
+.msg-btn:has(.msg-badge:not([hidden])){border-color:rgba(220,192,134,.65);background:rgba(220,192,134,.12)}

@@ -8846,14 +8846,31 @@ function renderNotifBadge(){
   if(wrap)wrap.hidden=!auth.loggedIn;
   if(badge){badge.hidden=unreadNotifCount<=0;badge.textContent=unreadNotifCount>9?'9+':unreadNotifCount;}
 }
+const NOTIF_ICONS={
+  verification:'<path d="M12 3 5 6v5c0 4.4 3 8.2 7 9.5 4-1.3 7-5.1 7-9.5V6l-7-3Z"/><path d="m9 11.8 2.2 2.2L15.3 10"/>',
+  order:'<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  review:'<path d="m12 4 2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.7-5 2.7 1.1-5.5L4 9.7 9.6 9 12 4Z"/>',
+  note:'<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5M9 13h7M9 16.5h5"/>',
+  bell:'<path d="M12 3.5a5 5 0 0 0-5 5v3L5 15.5h14l-2-4v-3a5 5 0 0 0-5-5Z"/><path d="M9.7 18.5a2.4 2.4 0 0 0 4.6 0"/>'};
+function notifIcon(type){
+  const t=String(type||'');
+  const k=t==='verification'?'verification':/review/.test(t)?'review':/order|request|term|visit/.test(t)?'order':/invoice|journal|note|meds/.test(t)?'note':'bell';
+  return `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${NOTIF_ICONS[k]}</svg>`;
+}
 function renderNotifPanel(){
   const body=document.getElementById('notifPanelBody');
   if(!body)return;
-  body.innerHTML=NOTIFICATIONS.length?NOTIFICATIONS.map(n=>`
+  body.innerHTML=NOTIFICATIONS.length?NOTIFICATIONS.map(n=>{
+    // „Nová žádost o ověření: Jana Nová“ → nahoře druh, pod ním výrazně jméno a vlevo iniciály
+    const full=String(n.title||''),cut=n.type==='verification'?full.indexOf(': '):-1;
+    const kind=cut>0?full.slice(0,cut):'',main=cut>0?full.slice(cut+2):full;
+    const ini=kind&&!main.includes('@')?main.trim().split(/\s+/).map(w=>w[0]).filter((c,i,a)=>i===0||i===a.length-1).join('').toUpperCase():'';
+    return `
     <button type="button" class="notif-item ${n.readAt?'read':'unread'}" data-id="${n.id}" data-link="${esc(n.link||'')}">
-      <span class="notif-dot-ind"></span>
-      <span class="notif-item-body"><b>${esc(n.title)}</b>${n.body?`<span>${esc(n.body)}</span>`:''}<span class="notif-item-time">${notifTimeAgo(n.createdAt)}</span></span>
-    </button>`).join(''):'<div class="msg-preview-empty">Zatím žádná oznámení.</div>';
+      <span class="notif-ic" aria-hidden="true">${ini?esc(ini):notifIcon(n.type)}</span>
+      <span class="notif-item-body">${kind?`<span class="notif-kind">${esc(kind)}</span>`:''}<b>${esc(main)}</b>${n.body?`<span class="notif-text">${esc(n.body)}</span>`:''}</span>
+      <span class="notif-item-time">${notifTimeAgo(n.createdAt)}</span>
+    </button>`;}).join(''):'<div class="msg-preview-empty">Zatím žádná oznámení.</div>';
   body.querySelectorAll('.notif-item').forEach(el=>{
     el.addEventListener('click',()=>{
       const id=Number(el.dataset.id);
