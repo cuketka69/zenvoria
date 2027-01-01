@@ -7111,7 +7111,9 @@ function auditWhoHtml(log){
   const st=log.action==='auth.register'&&p&&p.state&&AUDIT_REG_STATES[p.state];
   const state=st?`<span class="badge ${st[1]}">${esc(st[0])}</span>`:'';
   // telefon jen u registrací, kde ho správce potřebuje k oslovení
-  const tel=log.action==='auth.register'&&p&&p.phone?`<a class="audit-tel" href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}">${esc(p.phone)}</a>`:'';
+  // někdo napsal předvolbu i do pole za předvolbou → „+420 +420725…“; první (zdvojená) se zahodí, jinak nejde vytočit
+  const phone=p&&p.phone?String(p.phone).trim().replace(/^(?:\+|00)\d{3}\s*(?=(?:\+|00)\d{3})/,''):'';
+  const tel=log.action==='auth.register'&&phone?`<a class="audit-tel" href="tel:${esc(phone.replace(/[^\d+]/g,''))}">${esc(phone)}</a>`:'';
   return `${p&&p.name?`<b>${esc(p.name)}</b>`:''}
     <span class="mono">${esc(email||log.actorId||(log.actorRole==='system'?'Systém':'—'))}</span>
     ${tel}
