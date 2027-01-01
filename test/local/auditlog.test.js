@@ -66,6 +66,10 @@ const ok = (m) => console.log('✓', m);
     const st = Object.fromEntries([1, 2, 3, 4, 5, 7].map((n) => [n, d.people[uid(n)].state]));
     assert.deepEqual(st, { 1: 'email', 2: 'form', 3: 'waiting', 4: 'fix', 5: 'done', 7: 'rejected' }); ok('u registrace je jméno, telefon a krok, na kterém člověk skončil');
     d = await get('group=logins&status=failed&to=2026-12-21T00:00:00.000Z'); assert.equal(d.logs.length, 5); ok('filtr druhu a výsledku');
+    // Žádosti o ověření → Neověření: jen účty bez odeslaného formuláře (ne testovací, čekající, k opravě, hotové ani rodiny)
+    assert.equal((await fam.req('/api/admin/unverified')).status, 403);
+    const unv = (await adm.req('/api/admin/unverified')).data.people;
+    assert.deepEqual(unv.map((u) => [u.name, u.state]).sort(), [['Eva Bezformuláře', 'form'], ['Jana Bezmailu', 'email']]); assert.ok(unv[0].phone); ok('neověřené registrace: správní lidé a co jim chybí, rodina se k nim nedostane');
     // nedokončené registrace: jen ti, kde je krok na uchazeči; bez testovacích, hotových, zamítnutých a smazaných
     d = await get('group=unfinished'); assert.deepEqual(d.logs.map((l) => l.id), [4, 2, 1]); assert.equal(d.total, 3);
     d = await get('group=unfinished&limit=2'); assert.equal(d.logs.length, 2); assert.equal(d.hasMore, true); assert.equal(d.total, 3);

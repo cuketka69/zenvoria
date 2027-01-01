@@ -318,7 +318,7 @@ async function go(v,fromPop){
   if(v==='fam-dash')renderFamilyDash();
   if(v==='care-journal')renderCareJournal();
   if(v==='admin-dash')renderAdminDash();
-  if(v==='admin-verify')renderAdminVerify();
+  if(v==='admin-verify'){renderAdminVerify();loadAdminUnverified();}
   if(v==='admin-caregivers')renderAdminCaregivers();
   if(v==='admin-users')renderAdminUsers();
   if(v==='admin-orders')renderAdminOrders();
@@ -4660,6 +4660,30 @@ function renderAdminVerify(){
       </tr>
       ${open?`<tr class="adm-ver-detail-row"><td colspan="4"><div class="adm-ver-detail">${renderAdminDoneVerifyDetail(v)}</div></td></tr>`:''}`;
     }).join('')}</tbody></table>`:'<div class="empty">Zatím žádné zpracované žádosti.</div>';
+}
+/* ---- ADMIN: neověření — mají účet, ale formulář s doklady neodeslali ---- */
+const ADM_UNV_PAGE=20;
+let ADM_UNVERIFIED=null,admUnvLimit=ADM_UNV_PAGE;
+async function loadAdminUnverified(){
+  const list=document.getElementById('admUnvList');if(!list)return;
+  if(!ADM_UNVERIFIED)list.innerHTML='<div class="empty">Načítám…</div>';
+  try{ADM_UNVERIFIED=(await api('/admin/unverified')).people||[];renderAdminUnverified();}
+  catch(e){if(!ADM_UNVERIFIED)list.innerHTML='<div class="empty">Seznam se nepodařilo načíst. Zkuste stránku obnovit.</div>';}
+}
+function renderAdminUnverified(){
+  const list=document.getElementById('admUnvList'),more=document.getElementById('admUnvMore');
+  if(!list||!ADM_UNVERIFIED)return;
+  const q=guideNorm(document.getElementById('admUnvSearch').value.trim()),digits=q.replace(/\D/g,''),f=document.getElementById('admUnvFilter').value;
+  const rows=ADM_UNVERIFIED.filter(u=>(!f||u.state===f)&&(!q||guideNorm(u.name+' '+u.email).includes(q)||(digits.length>2&&u.phone.replace(/\D/g,'').includes(digits))));
+  document.getElementById('admUnvCount').textContent=rows.length;
+  more.hidden=rows.length<=admUnvLimit;
+  list.innerHTML=rows.length?rows.slice(0,admUnvLimit).map(u=>`
+    <div class="unv-row">
+      ${avaHtml(esc(initials(u.name||u.email)),userPhotoByEmail(u.email))}
+      <div class="unv-who"><b>${esc(u.name||u.email)}</b><span>${esc(u.email)}</span><span>${u.phone?esc(u.phone):'Telefon neuveden'}</span></div>
+      <div class="unv-state"><span class="badge wait">Neověřeno</span><span>${u.state==='email'?'Chybí potvrzení e-mailu i formulář':'Chybí formulář s doklady'}</span><span>${'Registrace'} ${fmtDate(u.createdAt)}</span></div>
+      <div class="unv-act">${u.phone?`<a class="btn btn-sm btn-ghost" href="tel:${esc(u.phone.replace(/[^+\d]/g,''))}">Zavolat</a>`:''}<a class="btn btn-sm btn-ghost" href="mailto:${esc(u.email)}">Napsat e-mail</a></div>
+    </div>`).join(''):`<div class="empty">${ADM_UNVERIFIED.length?'Filtru nikdo neodpovídá.':'Všichni registrovaní už formulář odeslali.'}</div>`;
 }
 /* ====== ZIP + XLSX generátor (bez knihoven, offline) ====== */
 const CRC_TABLE=(()=>{let c,t=[];for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();

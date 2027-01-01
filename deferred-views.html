@@ -1014,6 +1014,16 @@
       <div id="admVerQueue"></div>
     </div>
     <div class="panel">
+      <div class="panel-h"><b>Neověření</b><span class="count" id="admUnvCount">0</span></div>
+      <p class="audit-hint">Založili si účet, ale formulář s doklady zatím neodeslali. Jakmile ho pošlou, objeví se nahoře mezi čekajícími.</p>
+      <div class="audit-filters">
+        <div><label class="lbl" for="admUnvSearch">Hledat</label><input class="inp" id="admUnvSearch" placeholder="Jméno, e-mail, telefon" autocomplete="off" oninput="admUnvLimit=ADM_UNV_PAGE;renderAdminUnverified()"></div>
+        <div><label class="lbl" for="admUnvFilter">Co chybí</label><select class="inp" id="admUnvFilter" onchange="admUnvLimit=ADM_UNV_PAGE;renderAdminUnverified()"><option value="">Všichni neověření</option><option value="form">Chybí jen formulář</option><option value="email">Chybí i potvrzení e-mailu</option></select></div>
+      </div>
+      <div id="admUnvList"></div>
+      <div class="audit-more"><button type="button" class="btn btn-ghost" id="admUnvMore" onclick="admUnvLimit+=ADM_UNV_PAGE;renderAdminUnverified()" hidden>Zobrazit další</button></div>
+    </div>
+    <div class="panel">
       <div class="panel-h"><b>Zpracované žádosti</b></div>
       <div class="table-scroll ver-done-scroll"><div id="admVerDone"></div></div>
     </div>

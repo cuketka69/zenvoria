@@ -2022,5 +2022,16 @@
  "Najít pečovatelku nebo pečovatele — ZENVORIA": "Hľadať opatrovateľku — ZENVORIA",
  "Účet pro pečující": "Účet opatrovateľky",
  "Pečovatelka potvrdila příchod": "Opatrovateľka potvrdila príchod",
- "Pečovatelka potvrdila odchod": "Opatrovateľka potvrdila odchod"
+ "Pečovatelka potvrdila odchod": "Opatrovateľka potvrdila odchod",
+ "Neověření": "Neoverení",
+ "Založili si účet, ale formulář s doklady zatím neodeslali. Jakmile ho pošlou, objeví se nahoře mezi čekajícími.": "Založili si účet, ale formulár s dokladmi zatiaľ neodoslali. Keď ho pošlú, objavia sa hore medzi čakajúcimi.",
+ "Co chybí": "Čo chýba",
+ "Všichni neověření": "Všetci neoverení",
+ "Chybí jen formulář": "Chýba len formulár",
+ "Chybí i potvrzení e-mailu": "Chýba aj potvrdenie e-mailu",
+ "Zobrazit další": "Zobraziť ďalšie",
+ "Seznam se nepodařilo načíst. Zkuste stránku obnovit.": "Zoznam sa nepodarilo načítať. Skúste stránku obnoviť.",
+ "Telefon neuveden": "Telefón neuvedený",
+ "Chybí potvrzení e-mailu i formulář": "Chýba potvrdenie e-mailu aj formulár",
+ "Všichni registrovaní už formulář odeslali.": "Všetci registrovaní už formulár odoslali."
 }

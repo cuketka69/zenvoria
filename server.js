@@ -9792,6 +9792,14 @@ async function auditRegistrationStates(users) {
   return out;
 }
 const AUDIT_UNFINISHED_STATES = new Set(['email', 'form', 'fix']);
+// Žádosti o ověření → „Neověření“: účet pečující osoby existuje, ale formulář s doklady zatím nepřišel
+app.get('/api/admin/unverified', requireRole('admin'), h(async (req, res) => {
+  const users = ((await restSelect(T.users, 'select=id,name,email,phone,role,email_verified,created_at&role=eq.caregiver&status=eq.active&order=created_at.desc')) || [])
+    .filter((u) => !isTestEmail(u.email));
+  const states = await auditRegistrationStates(users);
+  res.json({ people: users.filter((u) => states[u.id] === 'email' || states[u.id] === 'form')
+    .map((u) => ({ id: u.id, name: u.name || '', email: u.email || '', phone: u.phone || '', state: states[u.id], createdAt: u.created_at })) });
+}));
 app.get('/api/admin/audit-logs', requireRole('admin'), h(async (req, res) => {
   const limit = Math.min(200, Math.max(1, Math.floor(Number(req.query.limit)) || 80));
   const offset = Math.min(100000, Math.max(0, Math.floor(Number(req.query.offset)) || 0));

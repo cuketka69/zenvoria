@@ -3286,3 +3286,16 @@ html.zv-motion .zv-rv.zv-in{opacity:1;transform:none;filter:none}
   color:#0D2A20;font:700 12px/21px 'Hanken Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2.5px #0D2A20,0 3px 10px rgba(0,0,0,.35);animation:none}
 .msg-btn .msg-badge[hidden]{display:none}
 .msg-btn:has(.msg-badge:not([hidden])){border-color:rgba(220,192,134,.65);background:rgba(220,192,134,.12)}
+
+/* ---- administrace: neověřené registrace v Žádostech o ověření ---- */
+.unv-row{display:grid;grid-template-columns:44px minmax(0,1.2fr) minmax(0,1fr) 232px;gap:8px 16px;align-items:center;padding:14px 4px;border-top:1px solid var(--line)}
+.unv-row .ava{width:44px;height:44px;font-size:15px}
+.unv-who,.unv-state{min-width:0}
+.unv-act .btn{text-decoration:none}
+.unv-who b{display:block;font-size:15.5px;color:var(--navy-900);overflow-wrap:anywhere}
+.unv-who span,.unv-state span:not(.badge){display:block;margin-top:2px;font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
+.unv-act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:760px){
+  .unv-row{grid-template-columns:44px minmax(0,1fr);align-items:start;padding:16px 0}
+  .unv-state,.unv-act{grid-column:2;justify-content:flex-start}
+}
