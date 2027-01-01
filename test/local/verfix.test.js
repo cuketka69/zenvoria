@@ -9,8 +9,9 @@ const DB = 'http://127.0.0.1:54329/rest/v1/', BASE = 'http://localhost:3100';
 const post = (t, body) => fetch(DB + t, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) });
 // zachytávač e-mailů: server místo Resend API zapíše e-mail do souboru
 const mailLog = path.join(os.tmpdir(), `zv-verfix-mail-${process.pid}.jsonl`);
+const dbLog = path.join(os.tmpdir(), `zv-verfix-db-${process.pid}.log`);
 const hook = path.join(os.tmpdir(), `zv-verfix-hook-${process.pid}.js`);
-fs.writeFileSync(hook, `const f=globalThis.fetch;globalThis.fetch=async(u,o)=>{if(String(u).includes('api.resend.com')){require('fs').appendFileSync(${JSON.stringify(mailLog)},o.body+'\\n');return new Response('{"id":"x"}',{status:200,headers:{'Content-Type':'application/json'}});}return f(u,o);};`);
+fs.writeFileSync(hook, `const f=globalThis.fetch;globalThis.fetch=async(u,o)=>{if(String(u).includes('/zenvoria_verifications?')&&(!o||!o.method||o.method==='GET'))require('fs').appendFileSync(${JSON.stringify(dbLog)},String(u)+'\\n');if(String(u).includes('api.resend.com')){require('fs').appendFileSync(${JSON.stringify(mailLog)},o.body+'\\n');return new Response('{"id":"x"}',{status:200,headers:{'Content-Type':'application/json'}});}return f(u,o);};`);
 const mails = () => (fs.existsSync(mailLog) ? fs.readFileSync(mailLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 class Client {
   constructor() { this.jar = {}; }
@@ -66,7 +67,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     r = await cg.req('/api/bootstrap'); const mine = (r.data.verifications || []).find((v) => v.id === 7);
     assert.ok(mine && mine.status === 'rejected' && mine.reason.startsWith('K opravě: '), 'pečovatelka vidí důvod: ' + JSON.stringify(mine));
     console.log('✓ pečovatelka v aplikaci vidí, co opravit');
+    // přílohy (fotky dokladů) se nesmí stahovat při načtení aplikace — 1. 1. 2027 to shodilo databázi
+    fs.writeFileSync(dbLog, ''); r = await adm.req('/api/bootstrap'); assert.ok((r.data.verifications || []).some((v) => v.id === 7 && v.name === 'Eva Pečovatelka'));
+    await adm.req('/api/verifications'); await cg.req('/api/bootstrap');
+    const dbq = fs.readFileSync(dbLog, 'utf8').trim().split('\n').map((u) => new URL(u).searchParams.get('select') || '*');
+    assert.ok(dbq.length >= 3, 'dotazů: ' + dbq.length); assert.ok(dbq.every((q) => q !== '*' && !q.split(',').includes('files')), 'stahují se přílohy: ' + dbq.join(' | '));
+    r = await adm.req('/api/verifications/7/files'); assert.equal(r.status, 200); console.log('✓ seznam žádostí nestahuje přílohy, ty se načtou až u konkrétní žádosti');
     console.log('\nVŠE PROŠLO');
   } catch (e) { console.error('✗', e.message); kill(); process.exit(1); }
-  kill(); try { fs.unlinkSync(hook); fs.unlinkSync(mailLog); } catch {} process.exit(0);
+  kill(); try { fs.unlinkSync(hook); fs.unlinkSync(mailLog); fs.unlinkSync(dbLog); } catch {} process.exit(0);
 })();

@@ -3093,6 +3093,8 @@ function decodeVerificationNote(note) {
   const meta = payload && typeof payload === 'object' && !Array.isArray(payload) && payload.meta && typeof payload.meta === 'object' ? payload.meta : {};
   return { note: raw.slice(0, idx).trim(), certifications, meta };
 }
+// sloupce žádosti BEZ příloh (files = fotky dokladů, desítky MB) — přílohy se čtou jen přes /api/verifications/:id/files
+const VERIFICATION_COLS = 'id,name,email,init,loc,lat,lng,rate,exp,phone,doc_type,doc_num,id_front,id_back,selfie,services,cert,issuer,valid_until,file_name,refs,note,bio,status,date,reason';
 function mapVerification(v) {
   const parsed = decodeVerificationNote(v.note);
   return { id: Number(v.id), name: v.name, email: v.email, init: v.init, loc: v.loc, lat: v.lat, lng: v.lng, rate: v.rate, exp: v.exp,
@@ -5703,9 +5705,9 @@ app.get('/api/bootstrap', h(async (req, res) => {
           ? restSelect(T.schedule, `cid=eq.${Number(ownCaregiver.id)}&order=date.asc`)
           : []),
       viewer === 'admin'
-        ? restSelect(T.verifications, 'select=*&order=id.asc')
+        ? restSelect(T.verifications, `select=${VERIFICATION_COLS}&order=id.asc`)
         : (viewer === 'caregiver'
-          ? restSelect(T.verifications, `email=eq.${encodeURIComponent(req.session.email)}&order=id.asc`)
+          ? restSelect(T.verifications, `email=eq.${encodeURIComponent(req.session.email)}&select=${VERIFICATION_COLS}&order=id.asc`)
           : []),
       viewer === 'admin'
         ? restSelect(T.users, 'select=id,email,name,titul,phone,role,status,init,joined,orders_count,photo,last_seen,country,settings&order=joined.asc')
@@ -6931,8 +6933,7 @@ app.get('/api/verifications/:id/files', requireAuth, h(async (req, res) => {
 
 /* lehký seznam žádostí pro admin (bez příloh) — pro automatické obnovení stránky */
 app.get('/api/verifications', requireRole('admin'), h(async (req, res) => {
-  const cols = 'id,name,email,init,loc,lat,lng,rate,exp,phone,doc_type,doc_num,id_front,id_back,selfie,services,cert,issuer,valid_until,file_name,refs,note,bio,status,date,reason';
-  const rows = await restSelect(T.verifications, `select=${cols}&order=id.asc`);
+  const rows = await restSelect(T.verifications, `select=${VERIFICATION_COLS}&order=id.asc`);
   res.setHeader('Cache-Control', 'no-store');
   res.json({ verifications: (rows || []).map(mapVerification) });
 }));
@@ -6940,7 +6941,7 @@ app.get('/api/verifications', requireRole('admin'), h(async (req, res) => {
 // admin schválí žádost → vytvoří/aktualizuje pečovatelku (verified), žádost approved
 app.post('/api/verifications/:id/approve', requireRole('admin'), h(async (req, res) => {
   const id = Number(req.params.id);
-  const rows = await restSelect(T.verifications, `id=eq.${id}&limit=1`);
+  const rows = await restSelect(T.verifications, `id=eq.${id}&select=${VERIFICATION_COLS}&limit=1`);
   const v = rows && rows[0];
   if (!v) return res.status(404).json({ error: 'Žádost nenalezena.' });
   // existuje už pečovatelka s tímto e-mailem? + profilová fotka z uživatele
