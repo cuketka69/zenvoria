@@ -1574,7 +1574,6 @@
  "Účet nenalezen.": "Účet nenájdený.",
  "Účet pečovatelky": "Účet opatrovateľky",
  "Účet pečovatelky nenalezen.": "Účet opatrovateľky nenájdený.",
- "Účet pečovatelky vytvořen. Dokončete prosím ověření.": "Účet opatrovateľky bol vytvorený. Dokončite, prosím, overenie.",
  "Účet pozastaven": "Účet pozastavený",
  "Účet se nepodařilo smazat:": "Účet sa nepodarilo zmazať:",
  "Účet správce má přístup k dokladům a osobním údajům. Zapnutí zabere dvě minuty.": "Účet správcu má prístup k dokladom a osobným údajom. Zapnutie zaberie dve minúty.",
@@ -2010,5 +2009,18 @@
  "žádosti": "žiadosti",
  "žádostí": "žiadostí",
  "Žádosti o ověření": "Žiadosti o overenie",
- "ŽIVÝ provoz — skutečné platby": "ŽIVÁ prevádzka — skutočné platby"
+ "ŽIVÝ provoz — skutečné platby": "ŽIVÁ prevádzka — skutočné platby",
+ "Účet je vytvořený. Teď prosím vyplňte ověření.": "Účet je vytvorený. Teraz, prosím, vyplňte overenie.",
+ "Předchozí kód už neplatil, poslali jsme vám nový.": "Predchádzajúci kód už neplatil, poslali sme vám nový.",
+ "E-mail je potvrzený. Teď prosím vyplňte ověření.": "E-mail je potvrdený. Teraz, prosím, vyplňte overenie.",
+ "Zbývá potvrdit e-mail. Po zadání kódu žádost odešleme.": "Zostáva potvrdiť e-mail. Po zadaní kódu žiadosť odošleme.",
+ "Opravit žádost": "Opraviť žiadosť",
+ "Dokončit ověření": "Dokončiť overenie",
+ "Formulář máte hotový. Jakmile kód potvrdíte, žádost se sama odešle.": "Formulár máte hotový. Hneď ako kód potvrdíte, žiadosť sa sama odošle.",
+ "Kód nedorazil? Podívejte se i do spamu.": "Kód neprišiel? Pozrite sa aj do spamu.",
+ "Obnovili jsme, co jste měli rozepsané.": "Obnovili sme, čo ste mali rozpísané.",
+ "Začít znovu": "Začať znova",
+ "Rozepsaný formulář si pamatuje jen toto zařízení, nejdéle 48 hodin. Po odeslání nebo odhlášení se smaže.": "Rozpísaný formulár si pamätá len toto zariadenie, najviac 48 hodín. Po odoslaní alebo odhlásení sa vymaže.",
+ "Zbývá poslední krok: vyberte si tarif, aby vás rodiny viděly ve vyhledávání.": "Zostáva posledný krok: vyberte si tarif, aby vás rodiny videli vo vyhľadávaní.",
+ "Zobrazit stav": "Zobraziť stav"
 }

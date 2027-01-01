@@ -82,7 +82,7 @@ const RESET_TOKEN_KEY_PREFIX = 'passwordReset:';
 const EMAIL_CHANGE_TOKEN_TTL_MS = 1000 * 60 * 30; // 30 minut
 const EMAIL_CHANGE_CODE_TTL_MS = 1000 * 60 * 10; // 10 minut
 const EMAIL_CHANGE_KEY_PREFIX = 'emailChange:';
-const EMAIL_VERIFY_CODE_TTL_MS = 1000 * 60 * 30; // 30 minut
+const EMAIL_VERIFY_CODE_TTL_MS = 1000 * 60 * 60 * 24; // 24 hodin (30 minut nestačilo — lidé otevřeli e-mail později a registraci vzdali)
 const EMAIL_VERIFY_KEY_PREFIX = 'emailVerify:';
 const CONVERSATION_ACCESS_KEY_PREFIX = 'conversationAccess:';
 const RATE_LIMIT_CLEANUP_MS = 1000 * 60 * 5;
@@ -146,6 +146,11 @@ const RATE_LIMITS = {
   verifyEmail: {
     windowMs: parseInt(process.env.RATE_LIMIT_VERIFY_EMAIL_WINDOW_MS || String(1000 * 60 * 30), 10),
     max: parseInt(process.env.RATE_LIMIT_VERIFY_EMAIL_MAX || '10', 10),
+    message: 'Příliš mnoho pokusů o ověření e-mailu. Zkuste to prosím později.',
+  },
+  verifyEmailEnsure: {
+    windowMs: parseInt(process.env.RATE_LIMIT_VERIFY_EMAIL_ENSURE_WINDOW_MS || String(1000 * 60 * 30), 10),
+    max: parseInt(process.env.RATE_LIMIT_VERIFY_EMAIL_ENSURE_MAX || '40', 10),
     message: 'Příliš mnoho pokusů o ověření e-mailu. Zkuste to prosím později.',
   },
   locations: {
@@ -1753,7 +1758,7 @@ function emailVerifyMail({ user, code, country }) {
       text:
         `Dobrý deň, ${user.name || firstName},\n\n` +
         `na overenie svojej e-mailovej adresy zadajte v appke tento kód: ${code}\n\n` +
-        'Kód je platný 30 minút. Ak ste si u nás účet nezakladali, tento e-mail ignorujte.\n\n' +
+        'Kód je platný 24 hodín. Ak ste si u nás účet nezakladali, tento e-mail ignorujte.\n\n' +
         'S pozdravom,\nTím ZENVORIA',
       html: renderEmailLayout({
         preheader: 'Posielame vám overovací kód na dokončenie registrácie.',
@@ -1761,13 +1766,13 @@ function emailVerifyMail({ user, code, country }) {
         intro: `Dobrý deň, ${firstName}. Na overenie svojej e-mailovej adresy zadajte do aplikácie tento šesťmiestny kód.`,
         bodyHtml:
           `<div style="margin:0 auto 16px auto;max-width:260px;padding:18px 22px;border-radius:18px;background:#0A2F20;color:#D9A91D;font-size:34px;letter-spacing:0.22em;font-weight:800;text-align:center;">${escapeHtml(code)}</div>` +
-          '<p style="margin:0;">Kód je platný 30 minút. Kým e-mail neoveríte, nepôjde vytvárať objednávky, žiadosti o overenie, recenzie ani správy.</p>',
+          '<p style="margin:0;">Kód je platný 24 hodín. Kým e-mail neoveríte, nepôjde vytvárať objednávky, žiadosti o overenie, recenzie ani správy.</p>',
         ctaLabel: 'Otvoriť ZENVORIA',
-        ctaUrl: `${APP_URL_SK}/`,
+        ctaUrl: user.role === 'caregiver' ? `${APP_URL_SK}/#cg-verify` : `${APP_URL_SK}/`,
         ctaNote: 'Kód opíšte do formulára v aplikácii. Nikdy ho nezdieľajte s inou osobou.',
         facts: [
           { label: 'Overovací kód', value: code || '' },
-          { label: 'Platnosť kódu', value: '30 minút' },
+          { label: 'Platnosť kódu', value: '24 hodín' },
         ],
         closingTitle: 'Ďakujeme za registráciu.',
         closingSubtitle: 'Tím Zenvoria',
@@ -1780,7 +1785,7 @@ function emailVerifyMail({ user, code, country }) {
     text:
       `Dobrý den, ${user.name || firstName},\n\n` +
       `pro ověření své e-mailové adresy zadejte v appce tento kód: ${code}\n\n` +
-      'Kód je platný 30 minut. Pokud jste si u nás účet nezakládali, tento e-mail ignorujte.\n\n' +
+      'Kód je platný 24 hodin. Pokud jste si u nás účet nezakládali, tento e-mail ignorujte.\n\n' +
       'S pozdravem,\nTým ZENVORIA',
     html: renderEmailLayout({
       preheader: 'Posíláme vám ověřovací kód k dokončení registrace.',
@@ -1788,13 +1793,13 @@ function emailVerifyMail({ user, code, country }) {
       intro: `Dobrý den, ${firstName}. Pro ověření své e-mailové adresy zadejte do aplikace tento šestimístný kód.`,
       bodyHtml:
         `<div style="margin:0 auto 16px auto;max-width:260px;padding:18px 22px;border-radius:18px;background:#0A2F20;color:#D9A91D;font-size:34px;letter-spacing:0.22em;font-weight:800;text-align:center;">${escapeHtml(code)}</div>` +
-        '<p style="margin:0;">Kód je platný 30 minut. Dokud e-mail neověříte, nepůjde vytvářet objednávky, žádosti o ověření, recenze ani zprávy.</p>',
+        '<p style="margin:0;">Kód je platný 24 hodin. Dokud e-mail neověříte, nepůjde vytvářet objednávky, žádosti o ověření, recenze ani zprávy.</p>',
       ctaLabel: 'Otevřít ZENVORIA',
-      ctaUrl: `${APP_URL}/`,
+      ctaUrl: user.role === 'caregiver' ? `${APP_URL}/#cg-verify` : `${APP_URL}/`,
       ctaNote: 'Kód opište do formuláře v aplikaci. Nikdy ho nesdílejte s další osobou.',
       facts: [
         { label: 'Ověřovací kód', value: code || '' },
-        { label: 'Platnost kódu', value: '30 minut' },
+        { label: 'Platnost kódu', value: '24 hodin' },
       ],
       closingTitle: 'Děkujeme za registraci.',
       closingSubtitle: 'Tým Zenvoria',
@@ -2527,7 +2532,7 @@ function verificationFixMail({ name, keys, message, country }) {
     }),
   };
 }
-function verificationResultMail({ name, approved, reason, country, helper }) {
+function verificationResultMail({ name, approved, reason, country, helper, needsPlan }) {
   const sk = country === 'sk';
   const firstName = (name || '').trim().split(/\s+/)[0] || (sk ? 'opatrovateľka' : 'pečovatelko');
   if (sk) {
@@ -2536,7 +2541,7 @@ function verificationResultMail({ name, approved, reason, country, helper }) {
       text:
         `Dobrý deň, ${name || firstName},\n\n` +
         (approved
-          ? 'gratulujeme — vaša žiadosť o overenie bola schválená. Váš profil je teraz viditeľný rodinám.\n'
+          ? `gratulujeme — vaša žiadosť o overenie bola schválená. ${needsPlan ? 'Zostáva posledný krok: vyberte si tarif, aby vás rodiny videli vo vyhľadávaní.' : 'Váš profil je teraz viditeľný rodinám.'}\n`
           : `vašu žiadosť o overenie sme bohužiaľ nemohli schváliť.\n${reason ? 'Dôvod: ' + reason + '\n' : ''}Upravte prosím údaje a odošlite znova.\n`) +
         '\nS pozdravom,\nTím ZENVORIA',
       html: renderEmailLayout({
@@ -2545,11 +2550,13 @@ function verificationResultMail({ name, approved, reason, country, helper }) {
         intro: approved
           ? `Gratulujeme, ${firstName}. Vaša žiadosť o overenie bola schválená.`
           : `Dobrý deň, ${firstName}. Vašu žiadosť o overenie sme bohužiaľ nemohli schváliť.`,
-        bodyHtml: approved
+        bodyHtml: approved && needsPlan
+          ? '<p style="margin:0;">Zostáva posledný krok: <b>vyberte si tarif</b>. Potom vás rodiny uvidia vo vyhľadávaní a môžu vás osloviť.</p>'
+          : approved
           ? '<p style="margin:0;">Váš profil je teraz <b>viditeľný rodinám</b> vo vyhľadávaní. Doplňte si ponuku služieb a dostupnosť v kalendári, aby vás oslovilo čo najviac rodín.</p>'
           : `<p style="margin:0 0 14px 0;">${reason ? 'Dôvod: <b>' + escapeHtml(reason) + '</b>' : 'Niektoré údaje nebolo možné overiť.'}</p><p style="margin:0;">Upravte prosím svoje údaje či doklady a odošlite žiadosť znova.</p>`,
-        ctaLabel: approved ? 'Otvoriť profil' : 'Upraviť a odoslať znova',
-        ctaUrl: approved ? `${APP_URL_SK}/#cg-profile` : `${APP_URL_SK}/#cg-verify`,
+        ctaLabel: approved && needsPlan ? 'Vybrať tarif' : approved ? 'Otvoriť profil' : 'Upraviť a odoslať znova',
+        ctaUrl: approved && needsPlan ? `${APP_URL_SK}/#pricing` : approved ? `${APP_URL_SK}/#cg-profile` : `${APP_URL_SK}/#cg-verify`,
         ctaNote: '',
         facts: [{ label: 'Stav overenia', value: approved ? 'Schválené' : 'Zamietnuté' }],
         closingTitle: approved ? (helper ? 'Vitajte v Pomoci nablízku.' : 'Vitajte medzi overenými opatrovateľkami.') : 'Radi vám pomôžeme.',
@@ -2563,7 +2570,7 @@ function verificationResultMail({ name, approved, reason, country, helper }) {
     text:
       `Dobrý den, ${name || firstName},\n\n` +
       (approved
-        ? 'gratulujeme — vaše žádost o ověření byla schválena. Váš profil je nyní viditelný rodinám.\n'
+        ? `gratulujeme — vaše žádost o ověření byla schválena. ${needsPlan ? 'Zbývá poslední krok: vyberte si tarif, aby vás rodiny viděly ve vyhledávání.' : 'Váš profil je nyní viditelný rodinám.'}\n`
         : `vaši žádost o ověření jsme bohužel nemohli schválit.\n${reason ? 'Důvod: ' + reason + '\n' : ''}Upravte prosím údaje a odešlete znovu.\n`) +
       '\nS pozdravem,\nTým ZENVORIA',
     html: renderEmailLayout({
@@ -2572,11 +2579,13 @@ function verificationResultMail({ name, approved, reason, country, helper }) {
       intro: approved
         ? `Gratulujeme, ${firstName}. Vaše žádost o ověření byla schválena.`
         : `Dobrý den, ${firstName}. Vaši žádost o ověření jsme bohužel nemohli schválit.`,
-      bodyHtml: approved
+      bodyHtml: approved && needsPlan
+        ? '<p style="margin:0;">Zbývá poslední krok: <b>vyberte si tarif</b>. Potom vás rodiny uvidí ve vyhledávání a můžou vás oslovit.</p>'
+        : approved
         ? '<p style="margin:0;">Váš profil je nyní <b>viditelný rodinám</b> ve vyhledávání. Doplňte si nabídku služeb a dostupnost v kalendáři, ať vás osloví co nejvíc rodin.</p>'
         : `<p style="margin:0 0 14px 0;">${reason ? 'Důvod: <b>' + escapeHtml(reason) + '</b>' : 'Některé údaje nebylo možné ověřit.'}</p><p style="margin:0;">Upravte prosím své údaje či doklady a odešlete žádost znovu.</p>`,
-      ctaLabel: approved ? 'Otevřít profil' : 'Upravit a odeslat znovu',
-      ctaUrl: approved ? `${APP_URL}/#cg-profile` : `${APP_URL}/#cg-verify`,
+      ctaLabel: approved && needsPlan ? 'Vybrat tarif' : approved ? 'Otevřít profil' : 'Upravit a odeslat znovu',
+      ctaUrl: approved && needsPlan ? `${APP_URL}/#pricing` : approved ? `${APP_URL}/#cg-profile` : `${APP_URL}/#cg-verify`,
       ctaNote: '',
       facts: [{ label: 'Stav ověření', value: approved ? 'Schváleno' : 'Zamítnuto' }],
       closingTitle: approved ? (helper ? 'Vítejte v Pomoci nablízku.' : 'Vítejte mezi ověřenými pečovatelkami.') : 'Rádi vám pomůžeme.',
@@ -2944,6 +2953,14 @@ function refreshSessionCookie(req, res, next) {
     req.sessionRefresh = false;
   }
   next();
+}
+/* telefon: předvolba se vybírá zvlášť, ale prohlížeč často doplní číslo i s ní → „+420 +420 777…“.
+   Zdvojenou předvolbu zahodí (platí ta, kterou má samotné číslo). */
+function cleanPhone(value, max = 40) {
+  let p = trimmedString(value, 60);
+  for (let i = 0; i < 3; i++) p = p.replace(/^(?:\+|00)\d{2,3}\s*(?=(?:\+|00)\d{2,3})/, '');
+  p = p.replace(/^\+42[01]\s*(42[01])(?=(?:\s*\d){9}$)/, '+$1 ').replace(/^00(?=\d{2})/, '+');
+  return p.replace(/\s+/g, ' ').trim().slice(0, max);
 }
 function requireAuth(req, res, next) {
   if (!req.session) return res.status(401).json({ error: 'Nepřihlášen' });
@@ -3864,7 +3881,7 @@ const DEFERRED_SK_TRANSLATIONS = [
   ['Zadejte platné telefonní číslo.', 'Zadajte platné telefónne číslo.'],
   ['placeholder="Min. 8 znaků, velké i malé písmeno a číslo"', 'placeholder="Min. 8 znakov, veľké aj malé písmeno a číslo"'],
   ['Heslo musí mít alespoň 8 znaků a obsahovat malé písmeno, velké písmeno a číslo.', 'Heslo musí mať aspoň 8 znakov a obsahovať malé písmeno, veľké písmeno a číslo.'],
-  ['Souhlasím s <a class="auth-link" href="/obchodni-podminky">podmínkami</a>', 'Súhlasím s <a class="auth-link" href="/obchodni-podminky">podmienkami</a>'],
+  ['Souhlasím s <a class="auth-link" href="/obchodni-podminky" target="_blank" rel="noopener">podmínkami</a>', 'Súhlasím s <a class="auth-link" href="/obchodni-podminky" target="_blank" rel="noopener">podmienkami</a>'],
   ['Pro pokračování musíte souhlasit s podmínkami.', 'Pre pokračovanie musíte súhlasiť s podmienkami.'],
   ['>Vytvořit účet<', '>Vytvoriť účet<'],
   ['Už máte účet? <button type="button" class="auth-link" onclick="go(\'login\')">Přihlaste se</button>', 'Už máte účet? <button type="button" class="auth-link" onclick="go(\'login\')">Prihláste sa</button>'],
@@ -4046,8 +4063,8 @@ const DEFERRED_SK_TRANSLATIONS = [
     '<label class="lbl">Referencie / odporúčania (voliteľné)</label><textarea class="inp" id="vfRefs" placeholder="Kontakt na referenciu alebo odkaz na odporúčanie…"></textarea>'],
   ['<label class="lbl">Poznámka pro správce (volitelné)</label><textarea class="inp" id="vfNote" placeholder="Cokoli, co bychom měli vědět…"></textarea>',
     '<label class="lbl">Poznámka pre správcu (voliteľné)</label><textarea class="inp" id="vfNote" placeholder="Čokoľvek, čo by sme mali vedieť…"></textarea>'],
-  ['Potvrzuji, že uvedené údaje jsou pravdivé, doklady patří mně a souhlasím s <a href="/obchodni-podminky" style="color:var(--gold-deep)">pravidly platformy</a>.',
-    'Potvrdzujem, že uvedené údaje sú pravdivé, doklady patria mne a súhlasím s <a href="/obchodni-podminky" style="color:var(--gold-deep)">pravidlami platformy</a>.'],
+  ['Potvrzuji, že uvedené údaje jsou pravdivé, doklady patří mně a souhlasím s <a href="/obchodni-podminky" target="_blank" rel="noopener" style="color:var(--gold-deep)">pravidly platformy</a>.',
+    'Potvrdzujem, že uvedené údaje sú pravdivé, doklady patria mne a súhlasím s <a href="/obchodni-podminky" target="_blank" rel="noopener" style="color:var(--gold-deep)">pravidlami platformy</a>.'],
   ['>Odeslat k ověření<', '>Odoslať na overenie<'],
   ['Jak ověření probíhá', 'Ako overenie prebieha'],
   ['<li>Vyplníte formulář a nahrajete doklad totožnosti i osvědčení o praxi.</li>', '<li>Vyplníte formulár a nahráte doklad totožnosti aj osvedčenie o praxi.</li>'],
@@ -4278,7 +4295,6 @@ const JS_SK_TRANSLATIONS = [
   ["t:'Žádost je potřeba opravit',s:'Opravte prosím tyto body a odešlete žádost znovu:'}", "t:'Žiadosť je potrebné opraviť',s:'Opravte prosím tieto body a odošlite žiadosť znova:'}"],
   ["t:'Žádost byla zamítnuta',s:'Upravte prosím údaje a odešlete znovu.'},", "t:'Žiadosť bola zamietnutá',s:'Upravte prosím údaje a odošlite znova.'},"],
   ["t:'Dokončete své ověření',s:'Vyplňte formulář a nahrejte osvědčení, abyste se zobrazili rodinám.'}", "t:'Dokončite svoje overenie',s:'Vyplňte formulár a nahrajte osvedčenia, aby ste sa zobrazili rodinám.'}"],
-  ["${st==='submitted'?'Zobrazit stav':'Ověřit se'}", "${st==='submitted'?'Zobraziť stav':'Overiť sa'}"],
   // renderCgDashboard
   ["<b>Nemáte aktivní tarif</b><span>Bez tarifu vás rodiny neuvidí ve vyhledávání.</span></div><button class=\"btn btn-sm btn-gold\" onclick=\"go('pricing')\">Vybrat tarif</button>",
     "<b>Nemáte aktívny tarif</b><span>Bez tarifu vás rodiny neuvidia vo vyhľadávaní.</span></div><button class=\"btn btn-sm btn-gold\" onclick=\"go('pricing')\">Vybrať tarif</button>"],
@@ -4942,7 +4958,7 @@ app.post('/api/auth/register', rateLimit('register', RATE_LIMITS.register), h(as
   const safeName = trimmedString(name, 120);
   const safeTitul = trimmedString(titul, 20) || null;
   const em = trimmedString(email, 320).toLowerCase();
-  const safePhone = trimmedString(phone, 30) || null;
+  const safePhone = cleanPhone(phone, 30) || null;
   if (!isStrongPassword(password)) return res.status(400).json({ error: PASSWORD_RULE_HINT });
   if (!safeName || !em || !password) return res.status(400).json({ error: 'Vyplňte jméno, e-mail i heslo.' });
   if (!isEmail(em)) return res.status(400).json({ error: 'Zadejte platný e-mail.' });
@@ -4958,15 +4974,7 @@ app.post('/api/auth/register', rateLimit('register', RATE_LIMITS.register), h(as
   const code = createEmailVerificationCode();
   await saveEmailVerifyCode(user.id, user.email, code);
   await sendMailSafe({ to: user.email, ...emailVerifyMail({ user, code, country }) });
-  if (r === 'caregiver') {
-    await createNotification(user.id, {
-      type: 'plan-upsell',
-      title: 'Zviditelněte svůj profil rodinám',
-      body: 'Bez tarifu vás rodiny na stránce Hledat péči neuvidí. Vyberte si tarif START nebo PREMIUM.',
-      link: 'pricing',
-    });
-    await notifyMail({ to: user.email, category: 'email', ...caregiverPlanUpsellMail(user) });
-  }
+  // tarif se tu schválně nenabízí: po registraci je na řadě ověření, tarif přijde až po jeho schválení
   fireAudit('auth.register', { req, actor: { id: user.id, email: user.email, role: user.role }, targetType: 'user', targetId: user.id, status: 'success' });
   setSession(res, user);
   res.json({ user: publicUser(user) });
@@ -4974,7 +4982,7 @@ app.post('/api/auth/register', rateLimit('register', RATE_LIMITS.register), h(as
 
 app.post('/api/auth/verify-email', requireAuth, rateLimit('verify-email', RATE_LIMITS.verifyEmail), h(async (req, res) => {
   if (req.session.emailVerified) return res.json({ ok: true, alreadyVerified: true });
-  const code = trimmedString((req.body || {}).code, 6);
+  const code = trimmedString((req.body || {}).code, 20).replace(/\D/g, '').slice(0, 6);
   if (!code) return res.status(400).json({ error: 'Zadejte ověřovací kód.' });
   const record = await loadEmailVerifyRecord(req.session.uid);
   if (!record || !record.value || Number(record.value.exp || 0) < Date.now()) {
@@ -4990,15 +4998,33 @@ app.post('/api/auth/verify-email', requireAuth, rateLimit('verify-email', RATE_L
   res.json({ ok: true, user: user ? publicUser(user) : null });
 }));
 
+async function sendFreshEmailCode(user) {
+  const code = createEmailVerificationCode();
+  await saveEmailVerifyCode(user.id, user.email, code);
+  await sendMailSafe({ to: user.email, ...emailVerifyMail({ user, code, country: user.country }) });
+}
 app.post('/api/auth/verify-email/resend', requireAuth, rateLimit('verify-email', RATE_LIMITS.verifyEmail), h(async (req, res) => {
   if (req.session.emailVerified) return res.json({ ok: true, alreadyVerified: true });
   const rows = await restSelect(T.users, `id=eq.${req.session.uid}&limit=1`);
   const user = rows && rows[0];
   if (!user) return res.status(404).json({ error: 'Účet nenalezen.' });
-  const code = createEmailVerificationCode();
-  await saveEmailVerifyCode(user.id, user.email, code);
-  await sendMailSafe({ to: user.email, ...emailVerifyMail({ user, code, country: user.country }) });
+  await sendFreshEmailCode(user);
   res.json({ ok: true });
+}));
+/* otevření okna pro zadání kódu: platný kód nechá být, po vypršení pošle sám nový (dřív člověk čekal na e-mail, který nepřišel) */
+app.post('/api/auth/verify-email/ensure', requireAuth, rateLimit('verify-email-ensure', RATE_LIMITS.verifyEmailEnsure), h(async (req, res) => {
+  const rows = await restSelect(T.users, `id=eq.${req.session.uid}&limit=1`);
+  const user = rows && rows[0];
+  if (!user) return res.status(404).json({ error: 'Účet nenalezen.' });
+  if (user.email_verified) { // ověřeno mezitím na jiném zařízení → obnov i session
+    setSession(res, { ...user, csrf: req.session.csrf });
+    return res.json({ ok: true, alreadyVerified: true });
+  }
+  const record = await loadEmailVerifyRecord(user.id);
+  const left = record ? Number(record.value.exp || 0) - Date.now() : 0;
+  if (left > 10 * 60 * 1000) return res.json({ ok: true, sent: false });
+  await sendFreshEmailCode(user);
+  res.json({ ok: true, sent: true });
 }));
 
 /* ---------------- DVOUFÁZOVÉ OVĚŘENÍ (TOTP) PRO SPRÁVCE ----------------
@@ -5471,7 +5497,7 @@ app.patch('/api/users/me/profile', requireAuth, h(async (req, res) => {
   const b = req.body || {};
   const name = trimmedString(b.name, 120);
   const titul = trimmedString(b.titul, 20) || null;
-  const phone = trimmedString(b.phone, 30) || null;
+  const phone = cleanPhone(b.phone, 30) || null;
   if (!name) return res.status(400).json({ error: 'Zadejte jméno a příjmení.' });
   if (phone && !/^[0-9+\s/]{6,30}$/.test(phone)) return res.status(400).json({ error: 'Zadejte platné telefonní číslo.' });
   // ověřená pečovatelka si nesmí sama změnit jméno/titul — odznak „ověřená“ se vztahuje k ověřené totožnosti
@@ -6818,7 +6844,7 @@ app.post('/api/verifications', requireRole('caregiver', 'admin'), requireVerifie
   const loc = trimmedString(b.loc, 120);
   const rate = Number(b.rate);
   const exp = Number(b.exp);
-  const phone = trimmedString(b.phone, 40);
+  const phone = cleanPhone(b.phone, 40);
   const docType = trimmedString(b.docType, 40);
   const docNum = trimmedString(b.docNum, 80);
   const birthDate = trimmedString(b.birthDate, 10);
@@ -6947,6 +6973,7 @@ app.post('/api/verifications/:id/approve', requireRole('admin'), h(async (req, r
   // existuje už pečovatelka s tímto e-mailem? + profilová fotka z uživatele
   let cg = null;
   if (v.email) { const ex = await restSelect(T.caregivers, `email=eq.${encodeURIComponent(v.email)}&limit=1`); cg = ex && ex[0]; }
+  let needsPlan = !!(cg && !cg.plan);
   let userId = null, userPhoto = null, userCountry = null;
   if (v.email) { const uref = await restSelect(T.users, `email=eq.${encodeURIComponent(v.email)}&limit=1`); if (uref && uref[0]) { userId = uref[0].id; userPhoto = uref[0].photo || null; userCountry = uref[0].country || null; } }
   const data = {
@@ -6974,14 +7001,17 @@ app.post('/api/verifications/:id/approve', requireRole('admin'), h(async (req, r
         plan = 'start'; plan_status = 'canceled';
       }
     } catch (e) { /* ponech bez plánu */ }
+    needsPlan = !plan;
     const slug = await slugFor(v.name, v.loc);
     await restInsert(T.caregivers, { id: newId, user_id: userId, public_id: genPublicId(), slug, ...data, rating: 0, reviews: 0, plan, plan_status, trial_until, langs: [(userCountry || countryForReq(req)) === 'sk' ? 'Slovenština' : 'Čeština'], price_type: 'hod', day_rate: (v.rate || 0) * 8, radius: 10, km_price: 0, country: userCountry || countryForReq(req) }, { prefer: 'return=minimal' });
   }
   await restUpdate(T.verifications, `id=eq.${id}`, { status: 'approved' }, { prefer: 'return=minimal' });
-  if (v.email) await notifyMail({ to: v.email, category: 'email', ...verificationResultMail({ name: v.name, approved: true, helper: !v.cert, country: userCountry || countryForReq(req) }) });
+  if (v.email) await notifyMail({ to: v.email, category: 'email', ...verificationResultMail({ name: v.name, approved: true, helper: !v.cert, needsPlan, country: userCountry || countryForReq(req) }) });
   if (v.email) {
     const vu = await findUserByEmail(v.email);
-    if (vu) await createNotification(vu.id, { type: 'verification', title: 'Ověření bylo schváleno', body: 'Váš profil je teď veřejný.', link: 'cg-profile' });
+    if (vu) await createNotification(vu.id, needsPlan
+      ? { type: 'verification', title: 'Ověření bylo schváleno', body: 'Zbývá poslední krok: vyberte si tarif, aby vás rodiny viděly ve vyhledávání.', link: 'pricing' }
+      : { type: 'verification', title: 'Ověření bylo schváleno', body: 'Váš profil je teď veřejný.', link: 'cg-profile' });
   }
   fireAudit('admin.verification.approve', { req, actor: auditActor(req), targetType: 'verification', targetId: id, status: 'success', metadata: { email: v.email || null, caregiverExists: !!cg } });
   res.json({ ok: true });
@@ -8333,7 +8363,7 @@ app.patch('/api/caregivers/:id', requireAuth, h(async (req, res) => {
     if (!isEmail(patch.email)) return res.status(400).json({ error: 'Zadejte platny e-mail.' });
   }
   if (patch.phone !== undefined) {
-    patch.phone = trimmedString(patch.phone, 30);
+    patch.phone = cleanPhone(patch.phone, 30);
     if (!patch.phone || !/^[0-9+\s/]{6,30}$/.test(patch.phone) || patch.phone.replace(/[^0-9]/g, '').length < 9) {
       return res.status(400).json({ error: 'Zadejte platne telefonni cislo.' });
     }
@@ -9055,7 +9085,7 @@ app.patch('/api/users/:id', requireRole('admin'), h(async (req, res) => {
     patch.email = email;
   }
   if (b.phone !== undefined) {
-    const phone = trimmedString(b.phone, 30);
+    const phone = cleanPhone(b.phone, 30);
     if (!phone || !/^[0-9+\s/]{6,30}$/.test(phone) || phone.replace(/[^0-9]/g, '').length < 9) {
       return res.status(400).json({ error: 'Zadejte platné telefonní číslo.' });
     }

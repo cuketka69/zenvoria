@@ -2596,6 +2596,13 @@ let changeEmailCurrent='';
 let changeEmailPending='';
 const PASSWORD_HINT='Heslo musí mít alespoň 8 znaků a obsahovat malé písmeno, velké písmeno a číslo.';
 const isEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v||'').trim());
+/* předvolba se vybírá zvlášť, ale prohlížeč často doplní číslo i s ní („+420 +420 777…“) → zdvojenou zahodí; stejné pravidlo má server (cleanPhone) */
+function cleanPhone(v){
+  let p=String(v||'').trim();
+  for(let i=0;i<3;i++)p=p.replace(/^(?:\+|00)\d{2,3}\s*(?=(?:\+|00)\d{2,3})/,'');
+  p=p.replace(/^\+42[01]\s*(42[01])(?=(?:\s*\d){9}$)/,'+$1 ').replace(/^00(?=\d{2})/,'+');
+  return p.replace(/\s+/g,' ').trim();
+}
 const isPhone=v=>/^[0-9+\s/]+$/.test((v||'').trim())&&(v||'').replace(/[^0-9]/g,'').length>=9;
 const isStrongPassword=v=>{const s=String(v||'');return s.length>=8&&/[a-z]/.test(s)&&/[A-Z]/.test(s)&&/\d/.test(s);};
 
@@ -2720,6 +2727,7 @@ function loginAs(name,email,role,photo,publicId,emailVerified,titul){
 async function logout(){
   await unbindPushOnLogout();
   try{await api('/auth/logout',{method:'POST'});}catch(e){}
+  await clearVerifyDraft();emailVerifyPrompted=false;
   auth.loggedIn=false;auth.name='';auth.titul='';auth.email='';auth.role='family';auth.publicId=null;auth.emailVerified=true;
   teardownRealtime();CONVERSATIONS=[];
   closeAccountMenu();
@@ -3143,6 +3151,8 @@ async function submitLogin(e){
     await apiSync(bootstrap());updateAuthUI();renderCare();
     toast(`Vítejte zpět, <b>${esc(auth.name.split(/\s+/)[0])}</b>!`,null,userSVG());
     if(!resumePendingBooking())go(landingView());
+    // kdo minule nedokončil potvrzení e-mailu, dostane okno hned (a když kód vypršel, pošle se sám nový)
+    if(auth.role!=='admin'&&!auth.emailVerified){emailVerifyPrompted=true;setTimeout(()=>openEmailVerify(),500);}
   }catch(err){
     setFieldError('lf-pw',true);
     document.getElementById('lf-pw-err').textContent=err.message||'Přihlášení se nezdařilo.';
@@ -3156,7 +3166,7 @@ async function submitRegister(e){
     phone=document.getElementById('regPhone'),pw=document.getElementById('regPw'),terms=document.getElementById('regTerms');
   const nBad=name.value.trim().split(/\s+/).filter(Boolean).length<2;
   const prefix=(document.getElementById('regPhonePrefix')?.value||'+420').trim();
-  const phFull=phone.value.trim()?`${prefix} ${phone.value.trim()}`:'';
+  const phFull=phone.value.trim()?cleanPhone(`${prefix} ${phone.value.trim()}`):'';
   const eBad=!isEmail(email.value),phBad=!isPhone(phFull),pBad=!isStrongPassword(pw.value),tBad=!terms.checked;
   setFieldError('rf-name',nBad);setFieldError('rf-email',eBad);setFieldError('rf-phone',phBad);
   setFieldError('rf-pw',pBad);setFieldError('rf-terms',tBad);
@@ -3169,9 +3179,10 @@ async function submitRegister(e){
     loginAs(r.user.name,r.user.email,r.user.role,r.user.photo,r.user.publicId,r.user.emailVerified,r.user.titul);
     auth.phone=r.user.phone||null;
     await apiSync(bootstrap());updateAuthUI();renderCare();
-    toast(regRole==='caregiver'?'Účet pečovatelky vytvořen. Dokončete prosím ověření.':'Účet vytvořen. Vítejte v ZENVORIA!','success');
-    if(!resumePendingBooking())go(landingView());
-    if(!r.user.emailVerified)setTimeout(()=>openEmailVerify(),400);
+    toast(regRole==='caregiver'?'Účet je vytvořený. Teď prosím vyplňte ověření.':'Účet vytvořen. Vítejte v ZENVORIA!','success');
+    emailVerifyPrompted=true; // okno s kódem otevře rovnou tahle funkce, ne až formulář ověření
+    if(!resumePendingBooking())go(auth.role==='caregiver'?'cg-verify':landingView());
+    if(!r.user.emailVerified)setTimeout(()=>openEmailVerify({fresh:true}),400);
   }catch(err){
     setFieldError('rf-email',true);
     document.getElementById('rf-email-err')&&(document.getElementById('rf-email-err').textContent=err.message);
@@ -3819,7 +3830,8 @@ function canvasPhoto(c,q){
   return j.toDataURL('image/jpeg',q);
 }
 /* načte fotku nebo PDF jako data URL; fotky zmenší kvůli velikosti. Když to nejde, řekne proč a vrátí prázdný název */
-function readVerifyFile(file,cb){
+function readVerifyFile(file,done){
+  const cb=res=>{done(res);queueVerifyDraft();};
   const fail=msg=>{toast(msg,'declined');cb({name:'',data:''});};
   const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
   const isImg=!isPdf&&((file.type||'').startsWith('image/')||/\.(jpe?g|png|webp|hei[cf])$/i.test(file.name));
@@ -3988,7 +4000,7 @@ function renderCgVerify(){
   // Ověřená pečovatelka → schovej formulář i pravý panel, ukaž správu osvědčení
   if(st==='verified'){
     addCertDocName='';addCertDocData='';addCertValid='';
-    hide(form);hide(submittedBox);hide(aside);
+    hide(form);hide(submittedBox);hide(aside);clearVerifyDraft();
     if(vpanel){vpanel.style.display='';vpanel.innerHTML=renderVerifiedPanel();ddRefresh();}
     return;
   }
@@ -3998,22 +4010,29 @@ function renderCgVerify(){
   if(st==='submitted'&&mine&&submittedBox){
     if(form)form.style.display='none';
     submittedBox.style.display='';
-    submittedBox.innerHTML=submittedVerificationCard(mine);
+    submittedBox.innerHTML=submittedVerificationCard(mine);clearVerifyDraft();
     ddRefresh();
     return;
   }
   if(form)form.style.display='';
   if(submittedBox)submittedBox.style.display='none';
-  // prefill
-  const setv=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val;};
+  // předvyplnění: údaje z účtu, případně z minulé (vrácené) žádosti
+  const lastMine=VERIFICATIONS.filter(v=>v.email===auth.email).slice(-1)[0]||{};
+  const setv=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val==null?'':val;};
   setv('vfName',auth.name||cgProfile.name);
-  setv('vfLoc',cgProfile.loc||'');
-  setv('vfRate',cgProfile.rate||'');
-  setv('vfExp',cgProfile.exp||'');
+  setv('vfLoc',cgProfile.loc||lastMine.loc||'');
+  vfLocGeo=!cgProfile.loc&&lastMine.lat!=null&&lastMine.lng!=null?{lat:lastMine.lat,lng:lastMine.lng}:null;
+  setv('vfRate',cgProfile.rate||lastMine.rate||'');
+  setv('vfExp',cgProfile.exp||lastMine.exp||'');
+  setv('vfDocNum',lastMine.docNum||'');
+  setv('vfBirthDate',lastMine.birthDate||'');
+  setv('vfRefs',lastMine.refs||'');
+  setv('vfNote',lastMine.note||'');
   setv('vfValid','');
   setv('vfCert','');
   setv('vfIssuer','');
-  setVerifyPhoneValue('');
+  const rules=document.getElementById('vfRules');if(rules)rules.checked=false;
+  setVerifyPhoneValue(lastMine.phone||auth.phone||'');
   verifyExtraCerts=[];
   verifyDocName='';verifyDocData='';
   renderVerifyExtraCerts();
@@ -4022,16 +4041,116 @@ function renderCgVerify(){
   ['vfDocLabel','vfSelfieLabel','vfIdFrontLabel','vfIdBackLabel'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('has-img');});
   verifyDocName='';verifySelfieName='';verifyDocData='';verifySelfieData='';
   verifyIdFrontName='';verifyIdFrontData='';verifyIdBackName='';verifyIdBackData='';
-  verifyServices=(cgProfile.services||[]).slice();
-  const lastMine=VERIFICATIONS.filter(v=>v.email===auth.email).slice(-1)[0];
-  setVerifyKind(lastMine&&lastMine.kind==='helper'?'helper':'caregiver');
+  verifyServices=((cgProfile.services&&cgProfile.services.length)?cgProfile.services:(lastMine.services||[])).slice();
+  setVerifyKind(lastMine.kind==='helper'?'helper':'caregiver');
   const btn=document.getElementById('vfSubmitBtn');
   const locked=(st==='verified'||st==='submitted');
   if(form)form.querySelectorAll('input,textarea,select,button').forEach(el=>el.disabled=locked);
   if(btn){btn.disabled=locked;btn.textContent=st==='rejected'?'Odeslat znovu':'Odeslat k ověření';}
   document.getElementById('vfErr').textContent='';
-  ddRefresh();
+  ddRefresh();refreshVerifyDates();
+  startVerifyDraft();
+  // e-mail je potřeba potvrdit dřív, než člověk všechno vyplní — jinak se zasekne až při odeslání
+  if(auth.loggedIn&&!auth.emailVerified&&!emailVerifyPrompted){emailVerifyPrompted=true;setTimeout(()=>openEmailVerify(),400);}
 }
+function refreshVerifyDates(){const el=document.getElementById('vfBirthDate');if(el&&el._ddRefresh)el._ddRefresh();}
+
+/* ---- rozepsaný formulář ověření ----
+   Uloží se jen do tohoto zařízení (IndexedDB, nejvýš 48 hodin), aby o něj člověk nepřišel po obnovení stránky,
+   po návratu z fotoaparátu nebo z e-mailu. Smaže se po odeslání, odhlášení nebo tlačítkem „Začít znovu“. */
+const VF_DRAFT_TTL=48*3600*1000;
+const VF_DRAFT_FIELDS=['vfName','vfLoc','vfRate','vfExp','vfDocType','vfDocNum','vfBirthDate','vfCert','vfIssuer','vfValid','vfRefs','vfNote'];
+let vfDraft=null;        // poslední známý stav (funguje i bez IndexedDB, třeba v anonymním okně)
+let vfDraftBase='';      // podoba formuláře hned po otevření — beze změny se nic neukládá
+let vfDraftReady=false;  // až po případném obnovení, ať se prázdný formulář neuloží přes rozepsaný
+let vfDraftTimer=null;
+let vfDraftRun=0;
+function vfDraftDb(){
+  return new Promise((ok,bad)=>{
+    let r;try{r=indexedDB.open('zv-drafts',1);}catch(e){bad(e);return;}
+    r.onupgradeneeded=()=>{r.result.createObjectStore('verify');};
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error);r.onblocked=()=>bad(new Error('blocked'));
+  });
+}
+async function vfDraftStore(mode,fn){
+  const db=await vfDraftDb();
+  try{
+    return await new Promise((ok,bad)=>{
+      const tx=db.transaction('verify',mode);const rq=fn(tx.objectStore('verify'));
+      tx.oncomplete=()=>ok(rq&&rq.result);tx.onerror=()=>bad(tx.error);tx.onabort=()=>bad(tx.error);
+    });
+  }finally{db.close();}
+}
+function collectVerifyDraft(){
+  const fields={};VF_DRAFT_FIELDS.forEach(id=>{const el=document.getElementById(id);if(el)fields[id]=el.value;});
+  return {email:auth.email,ts:Date.now(),kind:verifyKind,fields,geo:vfLocGeo,rules:!!document.getElementById('vfRules')?.checked,
+    prefix:document.getElementById('vfPhonePrefix')?.value||'',phone:document.getElementById('vfPhone')?.value||'',
+    services:verifyServices.slice(),extra:verifyExtraCerts.map(x=>({...x})),
+    files:{doc:[verifyDocName,verifyDocData],selfie:[verifySelfieName,verifySelfieData],idf:[verifyIdFrontName,verifyIdFrontData],idb:[verifyIdBackName,verifyIdBackData]}};
+}
+function verifyDraftSig(d){
+  return JSON.stringify([d.kind,d.fields,d.rules,d.prefix,d.phone,d.services,d.extra.map(x=>[x.name,x.issuer,x.validUntil,x.docName,(x.docData||'').length]),Object.values(d.files).map(f=>[f[0],(f[1]||'').length])]);
+}
+function verifyFormOpen(){
+  const form=document.getElementById('cgVerifyForm');
+  return !!(vfDraftReady&&form&&form.style.display!=='none'&&document.getElementById('view-cg-verify')?.classList.contains('active'));
+}
+/* rozepsaný formulář na obrazovce? (pojistka proti automatickému obnovení stránky po nahrání nové verze) */
+function verifyFormDirty(){return verifyFormOpen()&&verifyDraftSig(collectVerifyDraft())!==vfDraftBase;}
+function queueVerifyDraft(){if(!verifyFormOpen())return;clearTimeout(vfDraftTimer);vfDraftTimer=setTimeout(saveVerifyDraft,500);}
+async function saveVerifyDraft(){
+  clearTimeout(vfDraftTimer);
+  if(!verifyFormOpen()||!auth.email)return;
+  const d=collectVerifyDraft(),sig=verifyDraftSig(d);
+  if(sig===vfDraftBase||(vfDraft&&vfDraft.email===d.email&&verifyDraftSig(vfDraft)===sig))return;
+  vfDraft=d;
+  try{await vfDraftStore('readwrite',s=>s.put(d,d.email));}catch(e){console.warn('[draft]',e&&e.message);}
+}
+async function clearVerifyDraft(){
+  clearTimeout(vfDraftTimer);vfDraft=null;vfDraftReady=false;vfDraftRun++;
+  try{await vfDraftStore('readwrite',s=>s.clear());}catch(e){}
+}
+async function startVerifyDraft(){
+  const form=document.getElementById('cgVerifyForm');if(!form)return;
+  const run=++vfDraftRun;
+  vfDraftReady=false;
+  const note=document.getElementById('vfDraftNote');if(note)note.hidden=true;
+  vfDraftBase=verifyDraftSig(collectVerifyDraft());
+  if(!form.dataset.draft){
+    form.dataset.draft='1';
+    ['input','change','click'].forEach(ev=>form.addEventListener(ev,queueVerifyDraft));
+    // odchod k fotoaparátu nebo do e-mailu: mobil může stránku zahodit, proto uložit hned
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)saveVerifyDraft();});
+    window.addEventListener('pagehide',()=>{saveVerifyDraft();});
+  }
+  let d=vfDraft&&vfDraft.email===auth.email?vfDraft:null;
+  if(!d){try{d=await vfDraftStore('readonly',s=>s.get(auth.email));}catch(e){d=null;}}
+  if(run!==vfDraftRun)return; // mezitím se formulář vykreslil znovu
+  if(d&&Date.now()-Number(d.ts||0)>VF_DRAFT_TTL){clearVerifyDraft();d=null;vfDraftRun=run;}
+  // kdo stihl začít psát dřív, než se úložiště načetlo, tomu se text nepřepíše
+  if(d&&verifyDraftSig(collectVerifyDraft())===vfDraftBase){applyVerifyDraft(d);vfDraft=d;if(note)note.hidden=false;}
+  vfDraftReady=true;
+}
+function applyVerifyDraft(d){
+  setVerifyKind(d.kind);
+  Object.entries(d.fields||{}).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v;});
+  vfLocGeo=d.geo||null;
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.value=v;};
+  set('vfPhonePrefix',d.prefix);const ph=document.getElementById('vfPhone');if(ph)ph.value=d.phone||'';
+  const rules=document.getElementById('vfRules');if(rules)rules.checked=!!d.rules;
+  verifyServices=(d.services||[]).slice();renderVerifyServiceChips();
+  // soubor, který se před odchodem ještě nestihl načíst, je potřeba vybrat znovu
+  verifyExtraCerts=(d.extra||[]).map(x=>x.docData?{...x}:{...x,docName:'',docData:''});renderVerifyExtraCerts();
+  const f=d.files||{},pick=k=>(f[k]&&f[k][1]?f[k]:['','']);
+  [verifyDocName,verifyDocData]=pick('doc');[verifySelfieName,verifySelfieData]=pick('selfie');
+  [verifyIdFrontName,verifyIdFrontData]=pick('idf');[verifyIdBackName,verifyIdBackData]=pick('idb');
+  setDocDropPreview('vfDocLabel','vfDocText',verifyDocData,verifyDocName,paperclipSVG(15),'připraveno k odeslání');
+  setDocDropPreview('vfSelfieLabel','vfSelfieText',verifySelfieData,verifySelfieName,selfieSVG(15),'selfie připraveno');
+  setDocDropPreview('vfIdFrontLabel','vfIdFrontText',verifyIdFrontData,verifyIdFrontName,idCardSVG(15));
+  setDocDropPreview('vfIdBackLabel','vfIdBackText',verifyIdBackData,verifyIdBackName,idCardSVG(15));
+  refreshVerifyValidTrigger();ddRefresh();refreshVerifyDates();
+}
+async function discardVerifyDraft(){await clearVerifyDraft();renderCgVerify();}
 /* výchozí texty polí pro soubory — vrátí se i když se soubor nepodaří načíst */
 const VF_DROP_TEXT={
   vfDocText:'<b>Nahrát soubor</b> — fotka, sken nebo PDF',
@@ -4078,20 +4197,20 @@ function onVerifyIdBack(e){
 function getVerifyPhoneValue(){
   const prefix=(document.getElementById('vfPhonePrefix')?.value||'+420').trim();
   const local=(document.getElementById('vfPhone')?.value||'').trim();
-  return `${prefix} ${local}`.trim();
+  return local?cleanPhone(`${prefix} ${local}`):prefix;
 }
 function setVerifyPhoneValue(phone){
-  const raw=String(phone||'').trim();
+  const raw=cleanPhone(phone);
   const prefixEl=document.getElementById('vfPhonePrefix');
   const phoneEl=document.getElementById('vfPhone');
   if(!prefixEl||!phoneEl)return;
-  const match=raw.match(/^(\+\d{1,4})\s*(.*)$/);
+  const match=raw.match(/^(\+(?:42[01]|4[389]|\d{1,3}(?=\s)))\s*(.*)$/);
   if(match){
     prefixEl.value=Array.from(prefixEl.options).some(o=>o.value===match[1])?match[1]:'+420';
     phoneEl.value=match[2]||'';
     return;
   }
-  prefixEl.value='+420';
+  prefixEl.value=window.APP_COUNTRY==='sk'?'+421':'+420';
   phoneEl.value=raw;
 }
 function renderVerifyExtraCerts(){
@@ -4263,7 +4382,7 @@ function applyVerifyValidDate(){
     verifyExtraCerts[verifyValidTarget].validUntil=value;
     renderVerifyExtraCerts();
   }
-  closeVerifyValidModal();
+  closeVerifyValidModal();queueVerifyDraft();
 }
 function clearVerifyValidDate(){
   if(verifyValidTarget==='primary'){
@@ -4281,7 +4400,7 @@ function clearVerifyValidDate(){
   if(document.getElementById('vfValidDay'))document.getElementById('vfValidDay').value='';
   if(document.getElementById('vfValidMonth'))document.getElementById('vfValidMonth').value='';
   if(document.getElementById('vfValidYear'))document.getElementById('vfValidYear').value='';
-  closeVerifyValidModal();
+  closeVerifyValidModal();queueVerifyDraft();
 }
 /* zviditelní chybu ověřovacího formuláře — text u tlačítka + toast + odscrolluje k ní */
 function verifyError(el,msg){
@@ -4318,6 +4437,9 @@ async function submitVerify(e){
   if(!services.length){verifyError(err,'Vyberte alespoň jednu nabízenou službu.');return false;}
   if(!document.getElementById('vfRules').checked){verifyError(err,'Potvrďte prosím pravdivost údajů a souhlas s pravidly.');return false;}
   if(VERIFICATIONS.some(v=>v.email===auth.email&&v.status==='submitted')){verifyError(err,'Už máte žádost čekající na schválení.');return false;}
+  // formulář je v pořádku, chybí jen potvrzený e-mail → kód a hned potom se žádost odešle sama
+  const resume=()=>{const f=document.getElementById('cgVerifyForm');if(f)submitVerify({preventDefault(){}});};
+  if(!auth.emailVerified){err.textContent='Zbývá potvrdit e-mail. Po zadání kódu žádost odešleme.';openEmailVerify({after:resume});return false;}
   const vfGeo=vfLocGeo||{};
   const rec={
     name,email:auth.email,init:initials(name),loc:g('vfLoc'),lat:vfGeo.lat,lng:vfGeo.lng,
@@ -4345,6 +4467,7 @@ async function submitVerify(e){
     cgProfile.services=services.slice();
     verifyDocName='';verifySelfieName='';verifyDocData='';verifySelfieData='';
     verifyIdFrontName='';verifyIdFrontData='';verifyIdBackName='';verifyIdBackData='';
+    clearVerifyDraft();
     persist();
     renderNav();
     toast('Děkujeme! Vaši žádost jsme odeslali ke schválení.','success');
@@ -4352,7 +4475,7 @@ async function submitVerify(e){
     setTimeout(()=>go(landingView()),1200);
   }catch(ex){
     verifyError(err,(ex&&ex.message)?ex.message:'Žádost se nepodařilo odeslat. Zkuste to prosím znovu.');
-    if(ex&&ex.reason==='email_not_verified')setTimeout(()=>openEmailVerify(),300);
+    if(ex&&ex.reason==='email_not_verified'){auth.emailVerified=false;setTimeout(()=>openEmailVerify({after:resume}),300);}
   }finally{
     if(btn){btn.disabled=false;if(btn.dataset.label)btn.textContent=btn.dataset.label;}
   }
@@ -7470,13 +7593,14 @@ function renderCgDashboard(){
   if(notice){
     if(st==='verified'){notice.innerHTML='';}
     else{const b=VER_BANNER[st]||VER_BANNER.pending;
-      notice.innerHTML=`<div class="verify-banner ${b.cls}"><span class="vb-ic">${b.ic}</span><div class="vb-t"><b>${b.t}</b><span>${b.s}</span></div><button class="btn btn-sm btn-gold" onclick="go('cg-verify')">${st==='submitted'?'Zobrazit stav':'Ověřit se'}</button></div>`;}
+      notice.innerHTML=`<div class="verify-banner ${b.cls}"><span class="vb-ic">${b.ic}</span><div class="vb-t"><b>${b.t}</b><span>${b.s}</span></div><button class="btn btn-sm btn-gold" onclick="go('cg-verify')">${st==='submitted'?'Zobrazit stav':(st==='rejected'?'Opravit žádost':'Dokončit ověření')}</button></div>`;}
   }
   const planNotice=document.getElementById('cgPlanNotice');
   if(planNotice){
     const me=CAREGIVERS.find(x=>x.email===auth.email);
     const planKey=me&&me.plan==='premium'?'premium':(me&&me.plan==='start'?'start':'none');
-    if(planKey==='none'){
+    if(st!=='verified'){planNotice.innerHTML='';} // nejdřív ověření, tarif až potom
+    else if(planKey==='none'){
       planNotice.innerHTML=`<div class="verify-banner wait" style="margin-bottom:24px"><span class="vb-ic" style="color:var(--gold-deep)">${warnSVG(26)}</span><div class="vb-t"><b>Nemáte aktivní tarif</b><span>Bez tarifu vás rodiny neuvidí ve vyhledávání.</span></div><button class="btn btn-sm btn-gold" onclick="go('pricing')">Vybrat tarif</button></div>`;
     }else{
       const validTxt=me.trialUntil?('platí do '+fmtDate(me.trialUntil)):'platí neomezeně';
@@ -9794,6 +9918,7 @@ function reloadIsSafe(){
   const ae=document.activeElement;
   if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.type!=='checkbox'&&ae.type!=='radio')return false;
   if(document.body&&document.body.style.overflow==='hidden')return false; // otevřený modal/menu
+  if(verifyFormDirty())return false; // rozepsaný formulář ověření
   return true;
 }
 let reloadScheduled=false;
@@ -10028,28 +10153,53 @@ function renderEmailVerifyBanner(){
   const el=document.getElementById('emailVerifyBanner');
   if(el)el.hidden=!(auth.loggedIn&&auth.role!=='admin'&&!auth.emailVerified);
 }
-function openEmailVerify(){
+let emailVerifyPrompted=false;    // okno už jsme v téhle návštěvě jednou sami otevřeli
+let emailVerifyAfter=null;        // co udělat po potvrzení e-mailu (odeslat rozdělanou žádost)
+/* opts.fresh = kód právě odešel (registrace), opts.after = co udělat po potvrzení */
+function openEmailVerify(opts){
   const modal=document.getElementById('emailVerifyModal');if(!modal)return;
+  emailVerifyAfter=(opts&&opts.after)||null;
   document.getElementById('emailVerifyTarget').textContent=auth.email||'';
   document.getElementById('emailVerifyCode').value='';
   document.getElementById('emailVerifyErr').textContent='';
+  const why=document.getElementById('emailVerifyWhy');
+  if(why){why.hidden=!emailVerifyAfter;}
   modal.classList.add('open');document.body.style.overflow='hidden';
   setTimeout(()=>{const inp=document.getElementById('emailVerifyCode');if(inp)inp.focus();},60);
+  if(!(opts&&opts.fresh))ensureEmailVerifyCode();
+}
+/* starý kód vypršel → server pošle sám nový; e-mail mezitím potvrzený na jiném zařízení → okno se zavře */
+async function ensureEmailVerifyCode(){
+  try{
+    const r=await api('/auth/verify-email/ensure',{method:'POST'});
+    if(r&&r.alreadyVerified)emailVerifyDone(true);
+    else if(r&&r.sent)toast('Předchozí kód už neplatil, poslali jsme vám nový.','success');
+  }catch(e){console.warn('[verify-email]',e.message);}
 }
 function closeEmailVerify(){
   const modal=document.getElementById('emailVerifyModal');if(!modal)return;
   modal.classList.remove('open');document.body.style.overflow='';
+  emailVerifyAfter=null;
+}
+function emailVerifyDone(silent){
+  const after=emailVerifyAfter;
+  auth.emailVerified=true;
+  renderEmailVerifyBanner();
+  closeEmailVerify();
+  if(after){after();return;}
+  const st=auth.role==='caregiver'?cgStatus():'';
+  const onForm=document.getElementById('view-cg-verify')?.classList.contains('active');
+  const next=auth.role==='caregiver'&&(st==='pending'||st==='rejected');
+  if(!silent)toast(next?'E-mail je potvrzený. Teď prosím vyplňte ověření.':'E-mail byl ověřen. Děkujeme!','success');
+  if(next&&!onForm)go('cg-verify');
 }
 async function submitEmailVerifyCode(){
-  const code=(document.getElementById('emailVerifyCode').value||'').trim();
+  const code=(document.getElementById('emailVerifyCode').value||'').replace(/\D/g,'');
   const err=document.getElementById('emailVerifyErr');if(err)err.textContent='';
   if(!code){if(err)err.textContent='Zadejte ověřovací kód.';return;}
   try{
     await api('/auth/verify-email',{method:'POST',body:{code}});
-    auth.emailVerified=true;
-    renderEmailVerifyBanner();
-    closeEmailVerify();
-    toast('E-mail byl ověřen. Děkujeme!','success');
+    emailVerifyDone();
   }catch(e){
     if(err)err.textContent=e.message||'Ověření se nezdařilo.';
   }

@@ -3251,3 +3251,7 @@ html.zv-motion .zv-rv.zv-in{opacity:1;transform:none;filter:none}
 .reg-cg-hint{margin:10px 0 4px;font-size:13px;line-height:1.5;color:var(--muted);padding:10px 12px;border-radius:10px;border:1px dashed rgba(201,162,51,.45)}
 .cp-helper-note{margin:0 0 10px;font-size:13px;color:var(--muted)}
 .cp-helper-note a{color:var(--gold)}
+/* rozepsaný formulář ověření */
+.vf-draft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:11px 14px;margin-bottom:18px;border:1px solid rgba(198,163,92,.45);border-radius:12px;font-size:14px}
+.vf-draft[hidden]{display:none}
+.vf-draft-info{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
