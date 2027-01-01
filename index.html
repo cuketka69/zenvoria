@@ -34,23 +34,23 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ZENVORIA — Péče s lidskostí | Ověřené pečovatelky pro seniory</title>
-<meta name="description" content="ZENVORIA propojuje rodiny s prověřenými a certifikovanými pečovatelkami. Najděte ověřenou pečovatelku pro své blízké — jednoduše, bezpečně a s lidským přístupem.">
+<title>ZENVORIA — Péče s lidskostí | Ověřené pečovatelky a pečovatelé</title>
+<meta name="description" content="ZENVORIA propojuje rodiny s prověřenými a certifikovanými pečujícími. Najděte ověřenou pečovatelku nebo pečovatele pro své blízké — jednoduše, bezpečně a s lidským přístupem.">
 <meta name="author" content="ZENVORIA">
 <meta name="theme-color" content="#0A5A34">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="robots" content="index,follow">
-<meta name="keywords" content="pečovatelka, péče o seniory, domácí péče, doprovod k lékaři, Praha, ověřené pečovatelky">
+<meta name="keywords" content="pečovatelka, pečovatel, péče o seniory, domácí péče, doprovod k lékaři, Praha, ověřená péče">
 <!-- Open Graph / sociální sítě -->
 <meta property="og:type" content="website">
 <meta property="og:locale" content="cs_CZ">
 <meta property="og:site_name" content="ZENVORIA">
 <meta property="og:title" content="ZENVORIA — Péče s lidskostí">
-<meta property="og:description" content="Ověřené pečovatelky na dosah. Klid pro seniory i rodiny. Jednoduše, bezpečně a s lidským přístupem.">
+<meta property="og:description" content="Ověřená péče na dosah. Klid pro seniory i rodiny. Jednoduše, bezpečně a s lidským přístupem.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ZENVORIA — Péče s lidskostí">
-<meta name="twitter:description" content="Ověřené pečovatelky na dosah. Klid pro seniory i rodiny.">
+<meta name="twitter:description" content="Ověřená péče na dosah. Klid pro seniory i rodiny.">
 <!--CANONICAL--><!--JSONLD-->
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -108,7 +108,7 @@
         </div>
       </div>
       <button class="btn btn-ghost" id="loginBtn" onclick="fillThen(this,()=>go('login'))">Přihlásit se</button>
-      <button class="btn btn-gold btn-cta" id="navCta" onclick="go('search')">Najít pečovatelku</button>
+      <button class="btn btn-gold btn-cta" id="navCta" onclick="go('search')">Najít pečující</button>
       <div class="account" id="accountWrap" hidden>
         <button class="avatar-pill" id="avatarPill" aria-haspopup="menu" aria-expanded="false" aria-label="Můj účet" onclick="toggleAccountMenu()">
           <div class="ava" id="avatarInit" style="width:30px;height:30px;font-size:12px">MH</div>
@@ -175,17 +175,17 @@
       <div class="zv-hero-text">
         <div id="homeGreeting" class="home-greeting" hidden></div>
         <h1 class="zv-title"><span class="zv-l"><span>Péče, která</span></span> <span class="zv-l"><span>drží za ruku.</span></span></h1>
-        <p class="zv-lead">Ověřené pečovatelky i Pomoc nablízku pro vaši rodinu. Doklady kontrolujeme za vás a po každé návštěvě uvidíte v deníku péče, jak se váš blízký měl.</p>
+        <p class="zv-lead">Ověření pečující i Pomoc nablízku pro vaši rodinu. Doklady kontrolujeme za vás a po každé návštěvě uvidíte v deníku péče, jak se váš blízký měl.</p>
         <div class="zv-hero-cta">
-          <button class="btn btn-gold btn-cta" onclick="go('search')">Najít pečovatelku</button>
+          <button class="btn btn-gold btn-cta" onclick="go('search')">Najít pečující</button>
           <button class="zv-textlink" onclick="go('howto')">Jak to funguje</button>
           <button class="zv-textlink" onclick="openGuideHome()">Průvodce péčí</button>
         </div>
       </div>
       <figure class="zv-arch">
         <svg class="zv-arch-frame" viewBox="0 0 100 125" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M-4.7 123.3 L-4.7 54.7 A50 50 0 0 1 95.3 54.7 L95.3 123.3 Q95.3 129.7 88.9 129.7 L1.7 129.7 Q-4.7 129.7 -4.7 123.3 Z"/></svg>
-        <img src="/lidkost.webp?v=2" alt="Pečovatelka drží za ruku starší paní v obývacím pokoji" width="1448" height="1086" fetchpriority="high" decoding="async">
-        <div class="zv-float zv-f1" aria-hidden="true"><span class="zv-fic"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="zv-ftx"><b class="zv-ft1">Ověřená pečovatelka</b><small class="zv-fs1">Doklady i reference zkontrolovány</small></span></div>
+        <img src="/lidkost.webp?v=2" alt="Pečující drží za ruku starší paní v obývacím pokoji" width="1448" height="1086" fetchpriority="high" decoding="async">
+        <div class="zv-float zv-f1" aria-hidden="true"><span class="zv-fic"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="zv-ftx"><b class="zv-ft1">Ověřený profil</b><small class="zv-fs1">Doklady i reference zkontrolovány</small></span></div>
         <div class="zv-float zv-f2" aria-hidden="true"><span class="zv-fic"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10.5" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="zv-ftx"><b class="zv-ft2">Příchod potvrzen</b><small class="zv-fs2">PIN kódem při příchodu</small></span></div>
         <div class="zv-float zv-f3" aria-hidden="true"><span class="zv-fic"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.5h9l3.5 3.5v13.5H6z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 11.5h6M9 15h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="zv-ftx"><b class="zv-ft3">Zápis z návštěvy</b><small class="zv-fs3">Dobrá nálada · léky podány</small></span></div>
       </figure>
@@ -193,22 +193,22 @@
    </div>
     <div class="wrap">
       <ul class="zv-promise">
-        <li><b>Ověřené pečovatelky</b><span>Kontrolujeme doklady, vzdělání i reference.</span></li>
+        <li><b>Ověření pečující</b><span>Kontrolujeme doklady, vzdělání i reference.</span></li>
         <li><b>Bezpečná péče</b><span>Příchod a odchod potvrzuje PIN, platby jdou přes nás.</span></li>
         <li><b>Klid pro blízké</b><span>Zápis z každé návštěvy a upozornění do telefonu.</span></li>
       </ul>
     </div>
   </section>
 
-  <div class="zv-marquee" aria-hidden="true"><div class="zv-mq-track"><span class="zv-mq">Ověřené doklady a reference</span><span class="zv-mq">Deník péče po každé návštěvě</span><span class="zv-mq">Příchod potvrzený PIN kódem</span><span class="zv-mq">Bezpečné platby přes ZENVORII</span><span class="zv-mq">Recenze od skutečných rodin</span><span class="zv-mq">SOS kontakt 24/7</span><span class="zv-mq">Chat přímo s pečovatelkou</span></div></div>
+  <div class="zv-marquee" aria-hidden="true"><div class="zv-mq-track"><span class="zv-mq">Ověřené doklady a reference</span><span class="zv-mq">Deník péče po každé návštěvě</span><span class="zv-mq">Příchod potvrzený PIN kódem</span><span class="zv-mq">Bezpečné platby přes ZENVORII</span><span class="zv-mq">Recenze od skutečných rodin</span><span class="zv-mq">SOS kontakt 24/7</span><span class="zv-mq">Chat přímo s pečujícími</span></div></div>
 
   <section class="zv-about" id="onas">
     <div class="wrap zv-about-grid">
-      <h2>Dobrá péče začíná důvěrou. Proto každou pečovatelku poznáme dřív, než přijde k vám domů.</h2>
+      <h2>Dobrá péče začíná důvěrou. Proto každou pečující osobu poznáme dřív, než přijde k vám domů.</h2>
       <div class="zv-about-body">
-        <p>ZENVORIA propojuje rodiny s prověřenými a certifikovanými pečovatelkami. Ověřujeme totožnost, vzdělání i zkušenosti a po celou dobu péče jsme vám k dispozici.</p>
-        <p>Pečovatelky si u nás samy plánují čas, své služby a ceny. Vy vidíte jejich hodnocení od jiných rodin a vybíráte podle toho, co váš blízký opravdu potřebuje.</p>
-        <button class="btn btn-gold" onclick="go('search')">Najít pečovatelku</button>
+        <p>ZENVORIA propojuje rodiny s prověřenými a certifikovanými pečujícími. Ověřujeme totožnost, vzdělání i zkušenosti a po celou dobu péče jsme vám k dispozici.</p>
+        <p>Pečující si u nás sami plánují čas, své služby a ceny. Vy vidíte jejich hodnocení od jiných rodin a vybíráte podle toho, co váš blízký opravdu potřebuje.</p>
+        <button class="btn btn-gold" onclick="go('search')">Najít pečující</button>
       </div>
     </div>
   </section>
@@ -216,11 +216,11 @@
   <section class="zv-edu" id="vzdelani-a-partneri" aria-labelledby="zvEduTitle">
     <div class="wrap">
       <h2 id="zvEduTitle" class="zv-sec-title">Vzdělání a partneři</h2>
-      <p class="zv-edu-lead" id="zvEduLead" hidden>Chcete pečovat profesionálně? Tady najdete vzdělávací střediska a jejich kurzy pro pečovatelky.</p>
-      <p class="zv-edu-lead" id="zvEduLeadEmpty">Chcete pečovat profesionálně? Připravujeme pro vás přehled vzdělávacích středisek a kurzů pro pečovatelky.</p>
+      <p class="zv-edu-lead" id="zvEduLead" hidden>Chcete pečovat profesionálně? Tady najdete vzdělávací střediska a jejich kurzy pro pečující.</p>
+      <p class="zv-edu-lead" id="zvEduLeadEmpty">Chcete pečovat profesionálně? Připravujeme pro vás přehled vzdělávacích středisek a kurzů pro pečující.</p>
       <ul class="zv-edu-list" id="zvEduList" hidden></ul>
       <div class="zv-edu-join">
-        <p><b>Pořádáte kurzy v péči?</b> Rádi vaše středisko představíme rodinám i pečovatelkám. Ozvěte se nám.</p>
+        <p><b>Pořádáte kurzy v péči?</b> Rádi vaše středisko představíme rodinám i pečujícím. Ozvěte se nám.</p>
         <a class="btn btn-ghost" href="mailto:miklasova@zenvoria.cz">Stát se partnerem</a>
       </div>
     </div>
@@ -232,16 +232,16 @@
         <span class="zv-eyebrow">Aplikace ZENVORIA</span>
         <h2 id="zvAppTitle" class="zv-sec-title">Takhle vypadá péče v mobilu</h2>
         <ol class="zv-steps" id="zvSteps">
-          <li class="on" data-i="0" data-role="fam"><button type="button" onclick="zvAppShowGo(0)"><span class="n">1</span><span class="t"><b class="zv-st0">Najdete pečovatelku</b><small class="zv-sd0">Ověřené pečovatelky ve vašem okolí, s cenou a hodnocením.</small></span></button><i class="bar" aria-hidden="true"></i></li>
+          <li class="on" data-i="0" data-role="fam"><button type="button" onclick="zvAppShowGo(0)"><span class="n">1</span><span class="t"><b class="zv-st0">Najdete pečující</b><small class="zv-sd0">Ověření pečující ve vašem okolí, s cenou a hodnocením.</small></span></button><i class="bar" aria-hidden="true"></i></li>
           <li data-i="1" data-role="fam"><button type="button" onclick="zvAppShowGo(1)"><span class="n">2</span><span class="t"><b class="zv-st1">Prohlédnete si profil</b><small class="zv-sd1">Recenze rodin, ověřené doklady a nabízené služby.</small></span></button><i class="bar" aria-hidden="true"></i></li>
           <li data-i="2" data-role="fam"><button type="button" onclick="zvAppShowGo(2)"><span class="n">3</span><span class="t"><b class="zv-st2">Objednáte termín</b><small class="zv-sd2">Vyberete službu, den a čas. Hotovo za pár vteřin.</small></span></button><i class="bar" aria-hidden="true"></i></li>
-          <li data-i="3" data-role="cg"><button type="button" onclick="zvAppShowGo(3)"><span class="n">4</span><span class="t"><b class="zv-st3">Pečovatelka potvrdí</b><small class="zv-sd3">Poptávka jí přijde hned do telefonu.</small></span></button><i class="bar" aria-hidden="true"></i></li>
+          <li data-i="3" data-role="cg"><button type="button" onclick="zvAppShowGo(3)"><span class="n">4</span><span class="t"><b class="zv-st3">Pečující potvrdí</b><small class="zv-sd3">Poptávka přijde hned do telefonu.</small></span></button><i class="bar" aria-hidden="true"></i></li>
           <li data-i="4" data-role="fam"><button type="button" onclick="zvAppShowGo(4)"><span class="n">5</span><span class="t"><b class="zv-st4">Uvidíte, jak se máma měla</b><small class="zv-sd4">Po každé návštěvě zápis v deníku péče.</small></span></button><i class="bar" aria-hidden="true"></i></li>
         </ol>
         <p class="zv-appshow-note">Ukázka aplikace s ilustračními daty.</p>
       </div>
       <div class="zv-phone-wrap">
-        <span class="zv-phone-tag" id="zvPhoneTag"><i></i><span class="zv-tag-fam">Pohled rodiny</span><span class="zv-tag-cg">Pohled pečovatelky</span></span>
+        <span class="zv-phone-tag" id="zvPhoneTag"><i></i><span class="zv-tag-fam">Pohled rodiny</span><span class="zv-tag-cg">Pohled pečujících</span></span>
         <div class="zv-phone" aria-hidden="true">
           <div class="zv-phone-scr">
             <div class="zv-phone-bar"><span>9:41</span><span class="zv-phone-ic"><svg width="17" height="11" viewBox="0 0 34 22"><rect x="0" y="14" width="6" height="8" rx="1.5" fill="#fff"/><rect x="9" y="10" width="6" height="12" rx="1.5" fill="#fff"/><rect x="18" y="5" width="6" height="17" rx="1.5" fill="#fff"/><rect x="27" y="0" width="6" height="22" rx="1.5" fill="#fff"/></svg><svg width="22" height="11" viewBox="0 0 48 24"><rect x="1" y="1" width="40" height="22" rx="6" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/><rect x="4" y="4" width="30" height="16" rx="3.5" fill="#fff"/></svg></span></div>
@@ -265,7 +265,7 @@
           <h3>Pro rodiny</h3>
           <p class="aud-sub">Najděte ověřenou péči pro své blízké.</p>
           <ul>
-            <li>{c} Hledání ověřených pečovatelek</li>
+            <li>{c} Hledání ověřených pečujících</li>
             <li>{c} Hodnocení a recenze</li>
             <li>{c} Online rezervace služeb</li>
             <li>{c} Chat a deník péče</li>
@@ -275,7 +275,7 @@
           <button class="btn btn-gold" onclick="go('search')">Najít péči</button>
         </div>
         <div class="aud car">
-          <h3>Pro pečovatelky</h3>
+          <h3>Pro pečující</h3>
           <p class="aud-sub">Pomáhejte a vydělávejte s důvěrou.</p>
           <ul>
             <li>{cg} Rychlá registrace a ověření</li>
@@ -285,7 +285,7 @@
             <li>{cg} Hodnocení a recenze</li>
             <li>{cg} Podpora a vzdělávání</li>
           </ul>
-          <button class="btn btn-ghost" onclick="go('register');pickRole('caregiver')">Stát se pečovatelkou</button>
+          <button class="btn btn-ghost" onclick="go('register');pickRole('caregiver')">Chci pečovat</button>
         </div>
       </div>
     </div>
@@ -327,9 +327,9 @@
     <div class="wrap">
       <div class="zv-cta-card">
         <div class="zv-cta-glow" aria-hidden="true"></div>
-        <h2 class="zv-cta-h">Najděte ověřenou pečovatelku ještě dnes</h2>
-        <p class="zv-cta-p">Projděte profily, recenze a volné termíny pečovatelek ve svém okolí.</p>
-        <div class="zv-cta-btns"><button class="btn btn-gold btn-cta" onclick="go('search')">Najít pečovatelku</button><button class="btn btn-ghost" onclick="go('register');pickRole('caregiver')">Stát se pečovatelkou</button></div>
+        <h2 class="zv-cta-h">Najděte ověřenou péči ještě dnes</h2>
+        <p class="zv-cta-p">Projděte profily, recenze a volné termíny pečujících ve svém okolí.</p>
+        <div class="zv-cta-btns"><button class="btn btn-gold btn-cta" onclick="go('search')">Najít pečující</button><button class="btn btn-ghost" onclick="go('register');pickRole('caregiver')">Chci pečovat</button></div>
       </div>
     </div>
   </section>
@@ -341,8 +341,8 @@
   <div class="wrap">
     <div class="page-head">
       <div>
-        <h1>Hledat pečovatelku</h1>
-        <p>Najděte ověřenou pečovatelku ve svém okolí.</p>
+        <h1>Hledat pečující</h1>
+        <p>Najděte ověřené pečující ve svém okolí.</p>
       </div>
       <button type="button" class="btn btn-gold care-match-open" onclick="openCareMatcher()">Pomozte mi vybrat</button>
     </div>
@@ -360,7 +360,7 @@
       </div>
     </div>
     <div class="kind-tabs" role="tablist" aria-label="Koho hledáte">
-      <button type="button" role="tab" class="kind-tab on" id="kindTabCare" aria-selected="true" onclick="setSearchKind('care')"><b>Pečovatelky</b><span>s certifikátem, i odborná péče</span></button>
+      <button type="button" role="tab" class="kind-tab on" id="kindTabCare" aria-selected="true" onclick="setSearchKind('care')"><b>Pečující</b><span>s certifikátem, i odborná péče</span></button>
       <button type="button" role="tab" class="kind-tab" id="kindTabHelper" aria-selected="false" onclick="setSearchKind('helper')"><b>Pomoc nablízku</b><span>úklid, nákupy, povídání, doprovod</span></button>
     </div>
     <div class="filters" id="servFilters"></div>
@@ -400,12 +400,12 @@
   <div class="wrap">
     <div class="page-head">
       <h1>Jak to funguje</h1>
-      <p>Od vyhledání ověřené pečovatelky až po klidnou péči — ve čtyřech jednoduchých krocích.</p>
+      <p>Od vyhledání ověřených pečujících až po klidnou péči — ve čtyřech jednoduchých krocích.</p>
     </div>
 
     <div class="howto-switch" role="tablist" aria-label="Pro koho">
       <button id="htTabFamily" class="on" role="tab" aria-selected="true" onclick="howtoTab('family')">Pro rodiny</button>
-      <button id="htTabCaregiver" role="tab" aria-selected="false" onclick="howtoTab('caregiver')">Pro pečovatelky</button>
+      <button id="htTabCaregiver" role="tab" aria-selected="false" onclick="howtoTab('caregiver')">Pro pečující</button>
     </div>
 
     <div class="howto-pane on" id="htPaneFamily" role="tabpanel">
@@ -427,14 +427,14 @@
             <svg class="ht-ic" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/><path d="m20 20-3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </div>
           <div class="ht-body">
-            <h3>Vyhledejte pečovatelku</h3>
-            <p>Nahoře klikněte na žluté tlačítko <b>„Najít pečovatelku"</b>. Pak můžete napsat své město — nebo nepište nic a uvidíte všechny pečovatelky ve svém okolí.</p>
+            <h3>Vyhledejte pečující</h3>
+            <p>Nahoře klikněte na žluté tlačítko <b>„Najít pečující"</b>. Pak můžete napsat své město — nebo nepište nic a uvidíte všechny pečující ve svém okolí.</p>
           </div>
             <div class="ht-demo hd-search" aria-hidden="true">
               <div class="hd-input"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="hd-input-t">Praha 6</span><span class="hd-btn gold sm">Hledat</span></div>
               <div class="hd-res"><span class="hd-ava sm">JN</span><span class="hd-res-n"><b>Jana Nováková</b><span class="hd-stars-s"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" fill="currentColor"/></svg>4,9</span></span><span class="hd-res-p">350 Kč/h</span></div>
               <div class="hd-res"><span class="hd-ava sm">MD</span><span class="hd-res-n"><b>Marie Dvořáková</b><span class="hd-stars-s"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" fill="currentColor"/></svg>4,8</span></span><span class="hd-res-p">320 Kč/h</span></div>
-              <span class="hd-found">Nalezeno 12 pečovatelek v okolí</span>
+              <span class="hd-found">Nalezeno 12 pečujících v okolí</span>
             </div>
         </div>
         <div class="ht-card has-demo">
@@ -444,7 +444,7 @@
           </div>
           <div class="ht-body">
             <h3>Vyberte si tu pravou</h3>
-            <p>U každé pečovatelky vidíte fotku, hvězdičky (spokojenost rodin) a cenu za hodinu. Klikněte na <b>„Zobrazit profil"</b> a přečtěte si zkušenosti i recenze.</p>
+            <p>U každého profilu vidíte fotku, hvězdičky (spokojenost rodin) a cenu za hodinu. Klikněte na <b>„Zobrazit profil"</b> a přečtěte si zkušenosti i recenze.</p>
           </div>
             <div class="ht-demo hd-prof" aria-hidden="true">
               <div class="hd-head"><span class="hd-ava">MD</span><span class="hd-who"><b>Marie Dvořáková</b><span class="hd-sub">Praha 6 · 8 let praxe</span></span></div>
@@ -476,7 +476,7 @@
           </div>
           <div class="ht-body">
             <h3>Užijte si klid</h3>
-            <p>Hotovo. S pečovatelkou si můžete kdykoli napsat přes <b>„Zprávy"</b>, v sekci <b>„Moje objednávky"</b> vidíte všechny termíny. O vaše blízké je postaráno.</p>
+            <p>Hotovo. S pečující osobou si můžete kdykoli napsat přes <b>„Zprávy"</b>, v sekci <b>„Moje objednávky"</b> vidíte všechny termíny. O vaše blízké je postaráno.</p>
           </div>
             <div class="ht-demo hd-calm" aria-hidden="true">
               <div class="hd-row"><span class="hd-head"><span class="hd-ava sm">JN</span><b class="hd-chat-n">Jana</b></span><span class="hd-sub">14:32</span></div>
@@ -486,7 +486,7 @@
         </div>
       </div>
       <div class="howto-cta">
-        <button class="btn btn-gold" onclick="go('search')">Najít pečovatelku</button>
+        <button class="btn btn-gold" onclick="go('search')">Najít pečující</button>
       </div>
     </div>
 
@@ -499,7 +499,7 @@
         <span class="gh-hint">Ukážeme vám, jak se zaregistrovat a začít pomáhat. Kdykoli můžete průvodce ukončit.</span>
       </div>
       <div class="sec-head" style="margin-top:30px">
-        <span class="eyebrow">Pro pečovatelky</span>
+        <span class="eyebrow">Pro pečující</span>
         <h2>Začněte pomáhat ve třech krocích</h2>
       </div>
       <div class="howto-steps">
@@ -513,7 +513,7 @@
             <p>Vytvořte si profil, nahrajte doklady a certifikace. Náš tým vás rychle ověří.</p>
           </div>
             <div class="ht-demo hd-verify" aria-hidden="true">
-              <div class="hd-head"><span class="hd-ava">JN</span><span class="hd-who"><b>Jana Nováková</b><span class="hd-sub">Pečovatelka · Praha 6</span></span></div>
+              <div class="hd-head"><span class="hd-ava">JN</span><span class="hd-who"><b>Jana Nováková</b><span class="hd-sub">Pečující · Praha 6</span></span></div>
               <span class="hd-pill"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hd-pill-t">Ověřený profil</span></span>
               <ul class="hd-list">
                 <li><i><svg viewBox="0 0 24 24" fill="none"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span class="hd-doc">Občanský průkaz</span></li>
@@ -556,7 +556,7 @@
         </div>
       </div>
       <div class="howto-cta">
-        <button class="btn btn-navy" onclick="go('register');pickRole('caregiver')">Stát se pečovatelkou</button>
+        <button class="btn btn-navy" onclick="go('register');pickRole('caregiver')">Chci pečovat</button>
       </div>
     </div>
   </div>
@@ -570,7 +570,7 @@
         <div>
           <span class="eyebrow">Průvodce péčí</span>
           <h1>Praktické rady pro péči, která dává <em>jistotu.</em></h1>
-          <p>Srozumitelné návody pro rodiny i pečovatelky — od bezpečného domova po každodenní péči o blízkého.</p>
+          <p>Srozumitelné návody pro rodiny i pečující — od bezpečného domova po každodenní péči o blízkého.</p>
           <div class="guide-search" role="search">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.7"/><path d="m20 20-3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             <input id="guideSearch" type="search" placeholder="Hledat radu nebo téma…" aria-label="Hledat v průvodci" oninput="filterGuideArticles()">
@@ -609,8 +609,8 @@
 
     <section class="guide-support">
       <div class="wrap guide-support-inner">
-        <div><span class="eyebrow">Potřebujete pomoc s péčí?</span><h2>Nemusíte na všechno zůstat sami.</h2><p>Najděte ověřenou pečovatelku podle potřeb svého blízkého a domluvte péči v termínu, který vám vyhovuje.</p></div>
-        <button type="button" class="btn btn-gold btn-cta-lg" onclick="go('search')">Najít pečovatelku</button>
+        <div><span class="eyebrow">Potřebujete pomoc s péčí?</span><h2>Nemusíte na všechno zůstat sami.</h2><p>Najděte ověřené pečující podle potřeb svého blízkého a domluvte péči v termínu, který vám vyhovuje.</p></div>
+        <button type="button" class="btn btn-gold btn-cta-lg" onclick="go('search')">Najít pečující</button>
       </div>
     </section>
   </div>
@@ -653,7 +653,7 @@
   <div class="modal-card care-compare-modal">
     <button class="modal-x" aria-label="Zavřít" onclick="closeCareCompare()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <span class="care-match-kicker">Porovnání profilů</span>
-    <h3 id="careCompareTitle">Pečovatelky vedle sebe</h3>
+    <h3 id="careCompareTitle">Profily vedle sebe</h3>
     <div id="careCompareContent" class="care-compare-content"></div>
   </div>
 </div>
@@ -663,7 +663,7 @@
   <div class="modal-card care-plan-modal">
     <button class="modal-x" aria-label="Zavřít" onclick="closeCarePlanModal()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <span class="care-match-kicker">PLÁN PÉČE</span><h3 id="carePlanTitle">Pokyny pro péči</h3>
-    <p class="msub">Údaje uvidí pouze vlastník, oprávnění členové rodiny a pečovatelka u potvrzené objednávky.</p>
+    <p class="msub">Údaje uvidí pouze vlastník, oprávnění členové rodiny a pečující u potvrzené objednávky.</p>
     <form onsubmit="return saveCarePlan(event)">
       <div class="grid2"><div><label class="lbl">Jméno klienta</label><input class="inp" id="carePlanClient" maxlength="120"></div><div><label class="lbl">Denní režim</label><input class="inp" id="carePlanRoutine" maxlength="500"></div></div>
       <label class="lbl">Potřeby a důležité pokyny</label><textarea class="inp" id="carePlanNeeds" maxlength="1500"></textarea>
@@ -672,7 +672,7 @@
       <label class="lbl">Vztah ke klientovi</label><input class="inp" id="careEmergencyRelation" maxlength="80">
       <label class="lbl">Výchozí checklist návštěvy (jeden úkol na řádek)</label><textarea class="inp" id="carePlanChecklist" maxlength="1500"></textarea>
       <h4>Léky</h4>
-      <p class="care-meds-help">Pečovatelka při návštěvě uvidí léky, které připadají na čas její návštěvy, a u každého potvrdí podání. Když senior lék odmítne nebo zůstane neoznačený, dostanete upozornění.</p>
+      <p class="care-meds-help">Pečující při návštěvě uvidí léky, které připadají na čas návštěvy, a u každého potvrdí podání. Když senior lék odmítne nebo zůstane neoznačený, dostanete upozornění.</p>
       <div id="carePlanMeds" class="care-meds-editor"></div>
       <button type="button" class="btn btn-ghost btn-sm care-meds-add" onclick="addCarePlanMedRow()">+ Přidat lék</button>
       <button class="btn btn-gold btn-block" type="submit">Uložit plán péče</button>
@@ -797,7 +797,7 @@
     <div class="cga-head">
       <div class="ava" id="cgAdminAva" style="width:58px;height:58px;font-size:21px"></div>
       <div class="cga-head-tx">
-        <h3 id="cgAdminTitle">Pečovatelka</h3>
+        <h3 id="cgAdminTitle">Pečující</h3>
         <p class="cga-meta" id="cgAdminSub"></p>
         <div class="cga-badges" id="cgAdminBadges"></div>
       </div>
@@ -863,7 +863,7 @@
         <div class="cga-actions">
           <button class="btn btn-block" id="cgAdminSuspendBtn" type="button" onclick="cgAdminSuspend()">Pozastavit</button>
           <button class="btn btn-ghost btn-block" id="cgAdminUnverifyBtn" type="button" onclick="cgAdminUnverify()">Odebrat ověření</button>
-          <button class="btn btn-decline btn-block" type="button" onclick="cgAdminRemove()">Odebrat pečovatelku</button>
+          <button class="btn btn-decline btn-block" type="button" onclick="cgAdminRemove()">Odebrat pečující osobu</button>
         </div>
 
         <div class="cga-sec-title" style="margin-top:24px">Poslední změny</div>
@@ -919,7 +919,7 @@
         <div class="cga-sec-title" style="margin-top:0">Objednávky (<span id="famAdminOrdCount">0</span>)</div>
         <div id="famAdminOrders"></div>
 
-        <div class="cga-sec-title" style="margin-top:24px">Recenze od pečovatelek (<span id="famAdminRevCount">0</span>)</div>
+        <div class="cga-sec-title" style="margin-top:24px">Recenze od pečujících (<span id="famAdminRevCount">0</span>)</div>
         <div id="famAdminReviews"></div>
 
         <div class="cga-sec-title" style="margin-top:24px">Akce</div>
@@ -1010,7 +1010,7 @@
           <img src="/logo.webp" alt="ZENVORIA logo" width="62" height="62" loading="lazy" decoding="async" />
           <span class="word">ZENVORIA</span>
         </div>
-        <p style="font-size:14px;max-width:300px">Péče s lidskostí. Ověřené pečovatelky i Pomoc nablízku — bezpečně, rychle a s důvěrou.</p>
+        <p style="font-size:14px;max-width:300px">Péče s lidskostí. Ověření pečující i Pomoc nablízku — bezpečně, rychle a s důvěrou.</p>
         <div class="soc-links">
           <button type="button" class="soc-btn" onclick="openSocial('facebook')" aria-label="Facebook ZENVORIA" title="Facebook">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 8.5h2.3V5.6c-.4-.06-1.6-.16-3-.16-2.5 0-4.2 1.5-4.2 4.3V12H7.5v3.2H10V22h3.2v-6.8h2.6l.4-3.2h-3V9.4c0-.6.2-.9 1.1-.9Z" fill="currentColor"/></svg>

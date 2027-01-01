@@ -54,7 +54,7 @@
           <div style="margin-top:14px" id="bkKmWrap"><label class="lbl">Vzdálenost dojezdu (km)</label>
             <input class="inp" type="number" id="bkKm" min="0" max="80" step="1" value="0" oninput="updateSummary()">
           </div>
-          <div style="margin-top:14px"><label class="lbl">Poznámka pro pečovatelku</label>
+          <div style="margin-top:14px"><label class="lbl">Poznámka pro pečující osobu</label>
             <textarea class="inp" id="bkNote" placeholder="Např. Ráda bych doprovod k lékaři."></textarea>
           </div>
         </div>
@@ -378,7 +378,7 @@
 <!-- ============ CAREGIVER · VERIFICATION ============ -->
 <div class="view" id="view-cg-verify">
   <div class="wrap">
-    <div class="page-head"><h1>Ověření pečovatelky</h1><p>Než vás zpřístupníme rodinám, ověříme vaši totožnost a kvalifikaci. Vyplňte formulář a nahrajte osvědčení — správce ho zkontroluje, zpravidla do 48 hodin.</p></div>
+    <div class="page-head"><h1>Ověření profilu</h1><p>Než vás zpřístupníme rodinám, ověříme vaši totožnost a kvalifikaci. Vyplňte formulář a nahrajte osvědčení — správce ho zkontroluje, zpravidla do 48 hodin.</p></div>
     <div id="cgVerifyBanner"></div>
     <div class="profile-grid">
       <div class="pcard" id="cgVerifySubmitted" style="display:none"></div>
@@ -388,7 +388,7 @@
         <div class="vf-kind" role="radiogroup" aria-label="Jak chcete pomáhat">
           <button type="button" class="vf-kind-opt on" id="vfKindCaregiver" role="radio" aria-checked="true" onclick="setVerifyKind('caregiver')">
             <span class="vf-kind-dot" aria-hidden="true"></span>
-            <b>Pečovatelka</b><span>Mám certifikát nebo kurz. Můžu nabízet všechny služby včetně odborné péče.</span>
+            <b>Pečující</b><span>Mám certifikát nebo kurz. Můžu nabízet všechny služby včetně odborné péče.</span>
           </button>
           <button type="button" class="vf-kind-opt" id="vfKindHelper" role="radio" aria-checked="false" onclick="setVerifyKind('helper')">
             <span class="vf-kind-dot" aria-hidden="true"></span>
@@ -486,7 +486,7 @@
         <ol style="margin:0;padding-left:20px;color:var(--navy-800);font-size:14px;line-height:1.9">
           <li>Vyplníte formulář a nahrajete doklad totožnosti i osvědčení o praxi.</li>
           <li>Náš tým doklady i totožnost ručně ověří.</li>
-          <li>Po schválení získáte odznak <b>„Ověřená"</b> a váš profil se zobrazí rodinám ve vyhledávání.</li>
+          <li>Po schválení získáte odznak <b>„Ověřeno"</b> a váš profil se zobrazí rodinám ve vyhledávání.</li>
           <li>Pokud žádost zamítneme, napíšeme vám důvod — údaje upravíte a odešlete znovu.</li>
         </ol>
         <div class="pdiv"></div>
@@ -566,10 +566,10 @@
 <div class="view" id="view-login">
   <div class="auth-wrap">
     <div class="auth-split">
-    <aside class="auth-photo" role="img" aria-label="Pečovatelka a seniorka">
+    <aside class="auth-photo" role="img" aria-label="Péče o seniorku">
       <div class="auth-photo-cap">
         <div class="q">„Péče s lidskostí — pro klid vašich blízkých."</div>
-        <div class="a">Ověřené pečovatelky, kterým můžete věřit.</div>
+        <div class="a">Ověření pečující, kterým můžete věřit.</div>
       </div>
     </aside>
     <form class="auth-card" id="loginForm" novalidate onsubmit="return submitLogin(event)">
@@ -617,7 +617,7 @@
 <div class="view" id="view-forgot">
   <div class="auth-wrap">
     <div class="auth-split">
-    <aside class="auth-photo" role="img" aria-label="Pečovatelka a seniorka">
+    <aside class="auth-photo" role="img" aria-label="Péče o seniorku">
       <div class="auth-photo-cap">
         <div class="q">„Jsme tu, abychom vám pomohli."</div>
         <div class="a">Obnovte přístup ke svému účtu během chvilky.</div>
@@ -660,7 +660,7 @@
 <div class="view" id="view-reset-password">
   <div class="auth-wrap">
     <div class="auth-split">
-    <aside class="auth-photo" role="img" aria-label="Pečovatelka a seniorka">
+    <aside class="auth-photo" role="img" aria-label="Péče o seniorku">
       <div class="auth-photo-cap">
         <div class="q">„Vytvořte si nové heslo."</div>
         <div class="a">Stačí zadat nové heslo dvakrát a přístup bude znovu aktivní.</div>
@@ -802,10 +802,10 @@
         </div>
         <div class="role-opt" id="role-caregiver" role="radio" tabindex="0" aria-checked="false" onclick="pickRole('caregiver')">
           <div class="ro-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.4" stroke="#C9A233" stroke-width="1.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" stroke="#C9A233" stroke-width="1.5" stroke-linecap="round"/></svg></div>
-          <b>Pečovatelka / pomoc nablízku</b><span>Nabízím péči nebo pomoc</span>
+          <b>Pečující / pomoc nablízku</b><span>Nabízím péči nebo pomoc</span>
         </div>
       </div>
-      <p class="reg-cg-hint" id="regCgHint" hidden><b>S certifikátem</b> budete pečovatelka a můžete nabízet i odbornou péči. <b>Bez certifikátu</b> se můžete zaregistrovat do Pomoci nablízku: úklid, nákupy, povídání a doprovod k lékaři. Než začnete služby nabízet, doložíte po registraci doklad totožnosti.</p>
+      <p class="reg-cg-hint" id="regCgHint" hidden><b>S certifikátem</b> můžete nabízet i odbornou péči. <b>Bez certifikátu</b> se můžete zaregistrovat do Pomoci nablízku: úklid, nákupy, povídání a doprovod k lékaři. Než začnete služby nabízet, doložíte po registraci doklad totožnosti.</p>
 
       <div class="auth-field" id="rf-name">
         <label class="lbl" for="regName">Jméno a příjmení</label>
@@ -870,7 +870,7 @@
 <!-- ============ DENÍK PÉČE (rodina) ============ -->
 <div class="view" id="view-care-journal">
   <div class="wrap">
-    <div class="page-head booking-page-head"><div><h1>Deník péče</h1><p>Zápisy pečovatelek z jednotlivých návštěv: nálada, jídlo, aktivity, léky a vzkazy pro vás.</p></div><select class="inp cj-month-sel" id="cjMonthSel" aria-label="Filtrovat podle měsíce" onchange="cjMonth=this.value;renderCareJournal()"></select></div>
+    <div class="page-head booking-page-head"><div><h1>Deník péče</h1><p>Zápisy pečujících z jednotlivých návštěv: nálada, jídlo, aktivity, léky a vzkazy pro vás.</p></div><select class="inp cj-month-sel" id="cjMonthSel" aria-label="Filtrovat podle měsíce" onchange="cjMonth=this.value;renderCareJournal()"></select></div>
     <div id="careJournalSummary"></div>
     <div class="cj-list" id="careJournalBody"></div>
   </div>
@@ -907,7 +907,7 @@
           <div id="famTrust"></div>
         </div>
         <div class="panel" id="famReviewsPanel" hidden>
-          <div class="panel-h"><b>Hodnocení od pečovatelek</b></div>
+          <div class="panel-h"><b>Hodnocení od pečujících</b></div>
           <div id="famReviewsList"></div>
         </div>
         <div class="panel" id="famCarePlanPanel">
@@ -919,13 +919,13 @@
         <div class="panel">
           <div class="panel-h"><b>Rychlé akce</b></div>
           <div class="qa">
-            <button class="qa-item" onclick="go('search')"><span class="qa-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#C9A233" stroke-width="1.6"/><path d="m20 20-3-3" stroke="#C9A233" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="qa-l">Najít pečovatelku</span><span class="qa-ar">›</span></button>
+            <button class="qa-item" onclick="go('search')"><span class="qa-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#C9A233" stroke-width="1.6"/><path d="m20 20-3-3" stroke="#C9A233" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="qa-l">Najít pečující</span><span class="qa-ar">›</span></button>
             <button class="qa-item" onclick="go('bookings')"><span class="qa-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M8 2v4M16 2v4M4 9h16M4 5h16v15H4z" stroke="#C9A233" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="qa-l">Moje objednávky</span><span class="qa-ar">›</span></button>
             <button class="qa-item" onclick="go('chat')"><span class="qa-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H9l-5 4V5Z" stroke="#C9A233" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span class="qa-l">Zprávy</span><span class="qa-ar">›</span></button>
           </div>
         </div>
         <div class="panel" id="famFavPanel" hidden>
-          <div class="panel-h"><b>Oblíbené pečovatelky</b><span class="count" id="famFavCount">0</span></div>
+          <div class="panel-h"><b>Oblíbení pečující</b><span class="count" id="famFavCount">0</span></div>
           <div id="famFavorites"></div>
         </div>
         <div class="panel" id="famCareTeamPanel">
@@ -938,7 +938,7 @@
           <div id="famCareTeamList"></div>
         </div>
         <div class="panel">
-          <div class="panel-h"><b>Doporučené pečovatelky</b></div>
+          <div class="panel-h"><b>Doporučujeme vám</b></div>
           <div id="famRecommended"></div>
         </div>
       </div>
@@ -981,8 +981,8 @@
         <div class="panel">
           <div class="panel-h"><b>Rychlé akce</b></div>
           <div class="qa">
-            <button class="qa-item" onclick="go('admin-verify')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5.5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z" stroke="#C9A233" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 11.5 2 2 3.6-3.9" stroke="#C9A233" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="qa-l">Ověřit pečovatelky</span><span class="qa-ar">›</span></button>
-            <button class="qa-item" onclick="go('admin-caregivers')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.6" stroke="#C9A233" stroke-width="1.7"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" stroke="#C9A233" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="qa-l">Správa pečovatelek</span><span class="qa-ar">›</span></button>
+            <button class="qa-item" onclick="go('admin-verify')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5.5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z" stroke="#C9A233" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 11.5 2 2 3.6-3.9" stroke="#C9A233" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="qa-l">Ověřit pečující</span><span class="qa-ar">›</span></button>
+            <button class="qa-item" onclick="go('admin-caregivers')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.6" stroke="#C9A233" stroke-width="1.7"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" stroke="#C9A233" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="qa-l">Správa pečujících</span><span class="qa-ar">›</span></button>
             <button class="qa-item" onclick="go('admin-users')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="#C9A233" stroke-width="1.7"/><path d="M3 19c0-3.1 2.7-5 6-5s6 1.9 6 5" stroke="#C9A233" stroke-width="1.7" stroke-linecap="round"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6.1M17.6 14.2c2 .6 3.4 2 3.4 4.8" stroke="#C9A233" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="qa-l">Správa rodin</span><span class="qa-ar">›</span></button>
             <button class="qa-item" onclick="go('admin-broadcast')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><rect x="3" y="5.5" width="18" height="13" rx="2.3" stroke="#C9A233" stroke-width="1.7"/><path d="m4 7.5 8 5.5 8-5.5" stroke="#C9A233" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="qa-l">Rozeslat zprávu</span><span class="qa-ar">›</span></button>
             <button class="qa-item" onclick="go('admin-plans')"><span class="qa-ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 22 2.5 9.5 6 3.5H18l3.5 6L12 22Z" stroke="#C9A233" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.5 9.5h19M9 9.5 12 3.5 15 9.5M9 9.5 12 22 15 9.5" stroke="#C9A233" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="qa-l">Ceny předplatného</span><span class="qa-ar">›</span></button>
@@ -1007,7 +1007,7 @@
   <div class="wrap">
     <div class="page-head page-head-verify">
       <img src="/verify.webp" alt="" width="40" height="48" loading="lazy" decoding="async" style="flex:0 0 auto">
-      <div><h1>Žádosti o ověření</h1><p>Zkontrolujte doklady a kvalifikaci pečovatelek. Schválené se zobrazí rodinám ve vyhledávání.</p></div>
+      <div><h1>Žádosti o ověření</h1><p>Zkontrolujte doklady a kvalifikaci pečujících. Schválené se zobrazí rodinám ve vyhledávání.</p></div>
     </div>
     <div class="panel">
       <div class="panel-h"><b>Čeká na schválení</b><span class="count" id="admVerCount">0</span></div>
@@ -1023,14 +1023,14 @@
 <!-- ============ ADMIN · CAREGIVERS ============ -->
 <div class="view" id="view-admin-caregivers">
   <div class="wrap">
-    <div class="page-head"><h1>Pečovatelky</h1><p>Spravujte ověřené pečovatelky. Pozastavená pečovatelka se nezobrazuje rodinám.</p></div>
+    <div class="page-head"><h1>Pečující</h1><p>Spravujte ověřené pečující. Pozastavený profil se rodinám nezobrazuje.</p></div>
     <div class="panel">
-      <div class="panel-h"><b>Všechny pečovatelky</b><span class="count" id="admCgCount">0</span><button type="button" class="btn btn-sm btn-gold" id="admCgUpsellBtn" style="margin-left:auto" onclick="sendCgPlanUpsell()" disabled>Poslat upozornění na tarif (<span id="admCgUpsellCount">0</span>)</button></div>
+      <div class="panel-h"><b>Všichni pečující</b><span class="count" id="admCgCount">0</span><button type="button" class="btn btn-sm btn-gold" id="admCgUpsellBtn" style="margin-left:auto" onclick="sendCgPlanUpsell()" disabled>Poslat upozornění na tarif (<span id="admCgUpsellCount">0</span>)</button></div>
       <div class="grid2" style="margin:0 0 16px 0">
         <div><label class="lbl" for="admCgSearch">Hledat</label><input class="inp" id="admCgSearch" placeholder="Jméno, e-mail, telefon, lokalita" oninput="renderAdminCaregivers()"></div>
         <div><label class="lbl" for="admCgFilter">Filtr</label><select class="inp" id="admCgFilter" onchange="renderAdminCaregivers()"><option value="">Všechny</option><option value="active">Aktivní</option><option value="suspended">Pozastavené</option><option value="missing-phone">Bez telefonu</option><option value="missing-plan">Bez tarifu</option><option value="premium">Premium</option></select></div>
       </div>
-      <div class="table-scroll"><table class="adm-table adm-table-cg adm-table-stack"><thead><tr><th style="width:36px"><input type="checkbox" id="admCgSelectAll" onchange="toggleAllCgUpsell(this.checked)"></th><th>Pečovatelka</th><th>Lokalita</th><th>Sazba</th><th>Stav</th><th>Předplatné</th><th style="text-align:right">Akce</th></tr></thead><tbody id="admCgBody"></tbody></table></div>
+      <div class="table-scroll"><table class="adm-table adm-table-cg adm-table-stack"><thead><tr><th style="width:36px"><input type="checkbox" id="admCgSelectAll" onchange="toggleAllCgUpsell(this.checked)"></th><th>Pečující</th><th>Lokalita</th><th>Sazba</th><th>Stav</th><th>Předplatné</th><th style="text-align:right">Akce</th></tr></thead><tbody id="admCgBody"></tbody></table></div>
     </div>
   </div>
 </div>
@@ -1056,7 +1056,7 @@
     <div class="page-head"><h1>Objednávky platformy</h1><p>Přehled všech objednávek napříč ZENVORIA.</p></div>
     <div class="panel">
       <div class="panel-h"><b>Všechny objednávky</b><span class="count" id="admOrdCount">0</span></div>
-      <div class="table-scroll"><table class="adm-table"><thead><tr><th>Služba</th><th>Pečovatelka</th><th>Termín</th><th>Stav</th><th></th></tr></thead><tbody id="admOrdBody"></tbody></table></div>
+      <div class="table-scroll"><table class="adm-table"><thead><tr><th>Služba</th><th>Pečující</th><th>Termín</th><th>Stav</th><th></th></tr></thead><tbody id="admOrdBody"></tbody></table></div>
     </div>
   </div>
 </div>
@@ -1136,7 +1136,7 @@
 <!-- ============ ADMIN · KONVERZACE (moderace) ============ -->
 <div class="view" id="view-admin-chats">
   <div class="wrap">
-    <div class="page-head"><h1>Konverzace</h1><p>Přehled chatů mezi rodinami a pečovatelkami — ke čtení, pro řešení sporů a moderaci.</p></div>
+    <div class="page-head"><h1>Konverzace</h1><p>Přehled chatů mezi rodinami a pečujícími — ke čtení, pro řešení sporů a moderaci.</p></div>
     <div class="chat-layout">
       <div class="chat-list" id="admChatList"></div>
       <div class="chat-main">
@@ -1162,7 +1162,7 @@
         <div id="admStatsMonthly"></div>
       </div>
       <div class="panel">
-        <div class="panel-h"><b>Nejaktivnější pečovatelky</b></div>
+        <div class="panel-h"><b>Nejaktivnější pečující</b></div>
         <div id="admStatsTopCaregivers"></div>
       </div>
     </div>
@@ -1172,7 +1172,7 @@
 <!-- ============ ADMIN · SPRÁVA SLUŽEB ============ -->
 <div class="view" id="view-admin-services">
   <div class="wrap">
-    <div class="page-head"><h1>Správa služeb</h1><p>Nabízené služby, ze kterých pečovatelky vybírají u svého profilu a podle kterých rodiny filtrují vyhledávání.</p></div>
+    <div class="page-head"><h1>Správa služeb</h1><p>Nabízené služby, ze kterých pečující vybírají u svého profilu a podle kterých rodiny filtrují vyhledávání.</p></div>
     <div class="profile-grid">
       <form class="pcard" onsubmit="return addService(event)">
         <h3>Přidat službu</h3>
@@ -1415,7 +1415,7 @@
       <img id="admArticleImageDetailsPreview" alt="Náhled vkládaného obrázku">
       <div>
         <label class="lbl" for="admArticleImageAlt">Alternativní popis <span aria-hidden="true">*</span></label>
-        <input class="inp" id="admArticleImageAlt" maxlength="180" placeholder="Například: Pečovatelka pomáhá seniorce vstát z křesla" autocomplete="off">
+        <input class="inp" id="admArticleImageAlt" maxlength="180" placeholder="Například: Pečující pomáhá seniorce vstát z křesla" autocomplete="off">
         <small>Stručně popište, co je na obrázku důležité.</small>
         <label class="lbl admin-image-caption-label" for="admArticleImageCaption">Viditelný popisek <em>nepovinné</em></label>
         <input class="inp" id="admArticleImageCaption" maxlength="180" placeholder="Text, který se zobrazí pod obrázkem" autocomplete="off">
@@ -1445,7 +1445,7 @@
     <h3 id="svcDetailTitle">Služba</h3>
     <p class="msub" id="svcDetailDesc"></p>
     <div class="svc-detail-stats" id="svcDetailStats"></div>
-    <div class="cga-sec-title" style="margin-top:20px">Pečovatelky s touto službou</div>
+    <div class="cga-sec-title" style="margin-top:20px">Pečující s touto službou</div>
     <div id="svcDetailList" class="svc-detail-list"></div>
     <button class="btn btn-decline btn-block" style="margin-top:18px" type="button" onclick="deleteServiceFromDetail()">Smazat službu</button>
   </div>
@@ -1454,7 +1454,7 @@
 <!-- ============ ADMIN · PLATBY (Stripe) ============ -->
 <div class="view" id="view-admin-payments">
   <div class="wrap">
-    <div class="page-head"><h1>Platby (Stripe)</h1><p>Klíče pro napojení na Stripe — bez nich předplatné pro pečovatelky nepůjde platit ani spravovat.</p></div>
+    <div class="page-head"><h1>Platby (Stripe)</h1><p>Klíče pro napojení na Stripe — bez nich předplatné pro pečující nepůjde platit ani spravovat.</p></div>
     <div class="profile-grid">
       <form class="pcard" onsubmit="return saveStripeConfig(event)">
         <h3>Stripe klíče</h3>
@@ -1492,7 +1492,7 @@
     <div class="page-head"><h1>Faktury</h1><p>Vystavené faktury za předplatné Start/Premium (generují se automaticky při platbě).</p></div>
     <div class="panel">
       <div class="panel-h"><b>Poslední faktury</b><span class="count" id="admInvCount">0</span></div>
-      <div class="table-scroll"><table class="adm-table adm-table-stack"><thead><tr><th>Číslo</th><th>Pečovatelka</th><th>Tarif</th><th>Částka</th><th>Vystaveno</th></tr></thead><tbody id="admInvBody"></tbody></table></div>
+      <div class="table-scroll"><table class="adm-table adm-table-stack"><thead><tr><th>Číslo</th><th>Pečující</th><th>Tarif</th><th>Částka</th><th>Vystaveno</th></tr></thead><tbody id="admInvBody"></tbody></table></div>
     </div>
   </div>
 </div>
@@ -1555,8 +1555,8 @@
         <div class="panel-h"><b>Nová zpráva</b></div>
         <label class="lbl">Komu</label>
         <select class="inp" id="bcAudience" onchange="renderBcRecipients()">
-          <option value="all">Všem (pečovatelky i rodiny)</option>
-          <option value="caregivers">Všem pečovatelkám</option>
+          <option value="all">Všem (pečující i rodiny)</option>
+          <option value="caregivers">Všem pečujícím</option>
           <option value="families">Všem rodinám</option>
           <option value="specific">Vybraným osobám…</option>
         </select>
@@ -1577,11 +1577,11 @@
 <!-- ============ ADMIN · TARIFY (ceny) ============ -->
 <div class="view" id="view-admin-plans">
   <div class="wrap">
-    <div class="page-head"><h1>Tarify a ceny předplatného</h1><p>Nastavte měsíční cenu tarifů pro pečovatelky. Změna se ihned projeví v ceníku i u plateb.</p></div>
+    <div class="page-head"><h1>Tarify a ceny předplatného</h1><p>Nastavte měsíční cenu tarifů pro pečující. Změna se ihned projeví v ceníku i u plateb.</p></div>
     <div class="profile-grid">
       <form class="pcard" onsubmit="return saveAdminPlans(event)">
         <h3>Cena předplatného</h3>
-        <p style="color:var(--muted);font-size:13.5px;margin:4px 0 14px">Nastavte měsíční cenu obou tarifů pro pečovatelky. <b>START</b> je vstupní tarif po schválení ověření, <b>PREMIUM</b> přidává vyšší zobrazení a další výhody.</p>
+        <p style="color:var(--muted);font-size:13.5px;margin:4px 0 14px">Nastavte měsíční cenu obou tarifů pro pečující. <b>START</b> je vstupní tarif po schválení ověření, <b>PREMIUM</b> přidává vyšší zobrazení a další výhody.</p>
         <div class="grid2">
           <div><label class="lbl"><svg width="11" height="11" viewBox="0 0 24 24" style="vertical-align:0"><circle cx="12" cy="12" r="9" fill="#13A552"/></svg> START — Česko (Kč / měsíc)</label><input class="inp" type="number" id="apStart" min="0" max="9999" step="10"></div>
           <div><label class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" style="vertical-align:-1px"><path d="M12 22 2.5 9.5 6 3.5H18l3.5 6L12 22Z" stroke="#13A552" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.5 9.5h19M9 9.5 12 3.5 15 9.5M9 9.5 12 22 15 9.5" stroke="#13A552" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg> PREMIUM — Česko (Kč / měsíc)</label><input class="inp" type="number" id="apPremium" min="0" max="9999" step="10"></div>
@@ -1597,13 +1597,13 @@
         <div class="preview-note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5l-8-3Z" stroke="#7A736A" stroke-width="1.6"/></svg>Přehled tarifů</div>
         <div id="adminPlanPreview"></div>
         <div class="pdiv"></div>
-        <div class="row" style="display:flex;justify-content:space-between;padding:8px 0;font-size:14px"><span style="color:var(--muted)">Premium pečovatelek</span><span style="font-weight:700;color:var(--navy-900)" id="apPremCount">0</span></div>
+        <div class="row" style="display:flex;justify-content:space-between;padding:8px 0;font-size:14px"><span style="color:var(--muted)">Premium pečujících</span><span style="font-weight:700;color:var(--navy-900)" id="apPremCount">0</span></div>
         <div class="row" style="display:flex;justify-content:space-between;padding:8px 0;font-size:14px"><span style="color:var(--muted)">Odhad měsíčních tržeb</span><span style="font-weight:700;color:var(--navy-900)" id="apRevenue">0 Kč</span></div>
       </div>
     </div>
     <form class="pcard" style="margin-top:24px" onsubmit="return saveSignupPlan(event)">
       <h3>Tarif po registraci</h3>
-      <p style="color:var(--muted);font-size:13.5px;margin:4px 0 14px">Jaký tarif dostane pečovatelka hned po schválení ověření. Výchozí je <b>Bez plánu</b> — pečovatelka si musí tarif sama zakoupit. Můžete jí ale dát i <b>PREMIUM na zkoušku</b> na určený počet dní — po vypršení se automaticky vrátí na Bez plánu.</p>
+      <p style="color:var(--muted);font-size:13.5px;margin:4px 0 14px">Jaký tarif dostane pečující hned po schválení ověření. Výchozí je <b>Bez plánu</b> — tarif je potřeba si zakoupit. Můžete ale dát i <b>PREMIUM na zkoušku</b> na určený počet dní — po vypršení se automaticky vrátí na Bez plánu.</p>
       <div class="grid2">
         <div><label class="lbl" for="spPlan">Výchozí tarif</label>
           <select class="inp" id="spPlan" onchange="spToggleDays()">
@@ -1619,7 +1619,7 @@
     </form>
     <form class="pcard" style="margin-top:24px" onsubmit="return savePlanPermissions(event)">
       <h3>Oprávnění tarifů</h3>
-      <p style="color:var(--muted);font-size:13.5px;margin:4px 0 14px">Co pečovatelky s daným tarifem smí využívat. Pečovatelka <b>bez tarifu</b> (nekoupeného) nemá žádné z těchto oprávnění.</p>
+      <p style="color:var(--muted);font-size:13.5px;margin:4px 0 14px">Co pečující s daným tarifem smí využívat. Pečující <b>bez tarifu</b> (nekoupeného) nemá žádné z těchto oprávnění.</p>
       <div class="perm-table" id="permTable"></div>
       <button class="btn btn-gold" type="submit" style="margin-top:18px">Uložit oprávnění</button>
     </form>
@@ -1684,7 +1684,7 @@
 <!-- ============ CENÍK / TARIFY ============ -->
 <div class="view" id="view-pricing">
   <div class="wrap">
-    <div class="page-head"><h1>Předplatné pro pečovatelky</h1><p>Vyberte si tarif, který odpovídá vašim potřebám. Prvních 3 měsíce máte zdarma u obou tarifů. Můžete kdykoli změnit.</p></div>
+    <div class="page-head"><h1>Předplatné pro pečující</h1><p>Vyberte si tarif, který odpovídá vašim potřebám. Prvních 3 měsíce máte zdarma u obou tarifů. Můžete kdykoli změnit.</p></div>
     <div id="planCurrentNote"></div>
     <div class="plan-grid" id="planGrid"></div>
     <p style="text-align:center;color:var(--muted);font-size:13px;margin-bottom:40px">Ceny jsou uvedeny za měsíc vč. DPH. Při první registraci předplatného jsou první 3 měsíce zdarma. Předplatné můžete kdykoli zrušit nebo změnit v nastavení plateb.</p>
@@ -1709,7 +1709,7 @@
       <label class="set-row"><div class="set-l"><b>Nové poptávky a objednávky</b><span>Když přijde nová poptávka nebo se změní objednávka.</span></div><span class="switch"><input type="checkbox" id="ntRequests" onchange="toggleSetting('requests',this)"><span class="sl-track"></span></span></label>
       <label class="set-row"><div class="set-l"><b>Zprávy v chatu</b><span>Upozornění na nové zprávy.</span></div><span class="switch"><input type="checkbox" id="ntChat" onchange="toggleSetting('chat',this)"><span class="sl-track"></span></span></label>
       <label class="set-row"><div class="set-l"><b>Připomínky služeb</b><span>Připomeneme vám nadcházející termíny.</span></div><span class="switch"><input type="checkbox" id="ntReminders" onchange="toggleSetting('reminders',this)"><span class="sl-track"></span></span></label>
-      <label class="set-row" id="careDigestRow" hidden><div class="set-l"><b>Týdenní souhrn péče</b><span>Každé pondělí e-mail s přehledem návštěv, nálady a vzkazů pečovatelek.</span></div><span class="switch"><input type="checkbox" id="ntCareDigest" onchange="toggleSetting('careDigest',this)"><span class="sl-track"></span></span></label>
+      <label class="set-row" id="careDigestRow" hidden><div class="set-l"><b>Týdenní souhrn péče</b><span>Každé pondělí e-mail s přehledem návštěv, nálady a vzkazů pečujících.</span></div><span class="switch"><input type="checkbox" id="ntCareDigest" onchange="toggleSetting('careDigest',this)"><span class="sl-track"></span></span></label>
     </div>
 
     <div class="pcard set-card" id="mfaCard" hidden>

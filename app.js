@@ -92,7 +92,7 @@ const PLAN_PERM_LABELS=[
   ['receiveRequests','Přijímání poptávek'],
   ['reviews','Hodnocení od klientů'],
   ['priorityRanking','Přednostní zobrazení ve vyhledávání'],
-  ['premiumBadge','Označení Ověřená/Premium pečovatel'],
+  ['premiumBadge','Označení Ověřeno/Premium'],
   ['highlightedProfile','Zvýrazněný profil'],
   ['priorityRequests','Prioritní zasílání nových poptávek'],
   ['viewStats','Statistiky zobrazení profilu'],
@@ -300,7 +300,7 @@ async function go(v,fromPop){
     if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   });
   if(v!=='guide'){
-    const titles={home:'ZENVORIA — Péče s lidskostí',search:'Hledat pečovatelku — ZENVORIA',howto:'Jak to funguje — ZENVORIA',pricing:'Ceník — ZENVORIA'};
+    const titles={home:'ZENVORIA — Péče s lidskostí',search:'Najít pečovatelku nebo pečovatele — ZENVORIA',howto:'Jak to funguje — ZENVORIA',pricing:'Ceník — ZENVORIA'};
     if(titles[v])document.title=titles[v];
   }
   toggleMenu(false);
@@ -490,7 +490,7 @@ function prepareGuideArticleBody(body){
   const toc=links.length>=2?`<nav class="guide-toc" aria-label="Obsah článku"><b>Obsah článku</b><ol>${links.map(link=>`<li class="level-${link.level}"><a href="#${esc(link.id)}">${esc(link.label)}</a></li>`).join('')}</ol></nav>`:'';
   return {html:wrapper.innerHTML,toc,practicalRecommendation,practicalConclusion};
 }
-function guideAsideCtaHtml(preview){return `<div class="guide-aside-cta"><span>${preview?'Náhled magazínu':'Potřebujete praktickou pomoc?'}</span><h3>${preview?'Takto článek uvidí čtenáři':'Najděte péči pro svého blízkého'}</h3><p>${preview?'Obsah se automaticky vytvoří z nadpisů článku.':'Ověřené pečovatelky podle lokality, zkušeností a služeb.'}</p>${preview?'':'<button type="button" class="btn btn-gold btn-block" onclick="trackGuideArticleEvent(\'cta\');go(\'search\')">Najít pečovatelku</button>'}</div>`;}
+function guideAsideCtaHtml(preview){return `<div class="guide-aside-cta"><span>${preview?'Náhled magazínu':'Potřebujete praktickou pomoc?'}</span><h3>${preview?'Takto článek uvidí čtenáři':'Najděte péči pro svého blízkého'}</h3><p>${preview?'Obsah se automaticky vytvoří z nadpisů článku.':'Ověření pečující podle lokality, zkušeností a služeb.'}</p>${preview?'':'<button type="button" class="btn btn-gold btn-block" onclick="trackGuideArticleEvent(\'cta\');go(\'search\')">Najít pečující</button>'}</div>`;}
 function guideArticleAsideHtml(toc,preview){
   return `<aside class="guide-article-aside">${toc||''}${guideAsideCtaHtml(preview)}</aside>`;
 }
@@ -1472,7 +1472,7 @@ function renderHome(){
       <div class="zv-svc-img" style="background-image:url('${SVC_IMG[s.id]||s.id}.webp${SVC_IMG_V[s.id]?'?v='+SVC_IMG_V[s.id]:''}'),linear-gradient(135deg,#1F4A39,#0D2A20)"></div>
       <h3>${esc(s.name)}</h3>
       <p>${esc(s.desc||'')}</p>
-      <button class="zv-textlink" onclick="fillThen(this,()=>filterByService('${s.id}'))">Zobrazit pečovatelky</button>
+      <button class="zv-textlink" onclick="fillThen(this,()=>filterByService('${s.id}'))">Zobrazit pečující</button>
     </article>`).join('');
   document.getElementById('valuesRow').innerHTML=VALUES.map((v,i)=>
     `<div class="zv-val"><b>${v}</b><span>${VAL_SUBS[i]||''}</span></div>`).join('');
@@ -1536,7 +1536,7 @@ function showHomeVoice(){
   const cgUrl=v.cg.slug?locPath(`/pecovatelka/${encodeURIComponent(v.cg.slug)}`):'#';
   fig.innerHTML=`<blockquote class="zv-voice-q">${esc(text)}</blockquote>
     <figcaption class="zv-voice-by"><span class="zv-voice-stars" aria-label="${v.stars} z 5 hvězdiček">${'★'.repeat(v.stars)}${'☆'.repeat(5-v.stars)}</span>
-    <span>${esc(v.fam)} o pečovatelce <a href="${cgUrl}" onclick="event.preventDefault();openProfile(${Number(v.cg.id)})">${esc(shortName(v.cg.name))}</a></span></figcaption>`;
+    <span>${esc(v.fam)} o pečující osobě <a href="${cgUrl}" onclick="event.preventDefault();openProfile(${Number(v.cg.id)})">${esc(shortName(v.cg.name))}</a></span></figcaption>`;
   const cnt=document.getElementById('homeVoiceCount');if(cnt)cnt.textContent=`${homeVoiceIdx+1} / ${homeVoices.length}`;
 }
 function stepHomeVoice(d){if(!homeVoices.length)return;homeVoiceIdx=(homeVoiceIdx+d+homeVoices.length)%homeVoices.length;showHomeVoice();}
@@ -1571,7 +1571,7 @@ function toggleLocationBrowseList(){
   menu.id='locBrowseList';
   menu.innerHTML=items.length
     ? items.map(it=>`<div class="loc-browse-opt" data-loc="${esc(it.label)}"><span>${esc(it.label)}</span><span class="loc-browse-opt-count">${it.n}×</span></div>`).join('')
-    : `<div class="loc-browse-empty">Zatím žádné pečovatelky s uvedenou lokalitou.</div>`;
+    : `<div class="loc-browse-empty">Zatím nikdo s uvedenou lokalitou.</div>`;
   menu.querySelectorAll('.loc-browse-opt').forEach(el=>{
     el.addEventListener('mousedown',e=>{
       e.preventDefault();
@@ -1649,8 +1649,8 @@ let searchKind='care';
 function setSearchKind(k){
   searchKind=k==='helper'?'helper':'care';
   if(searchKind==='helper'&&activeFilter&&!HELPER_SERVICES.includes(activeFilter))activeFilter='';
-  const h=document.querySelector('#view-search .page-head h1');if(h)h.textContent=searchKind==='helper'?'Hledat pomoc nablízku':'Hledat pečovatelku';
-  const sub=document.querySelector('#view-search .page-head p');if(sub)sub.textContent=searchKind==='helper'?'Pomoc nablízku: lidé s ověřenou totožností – pomoc v domácnosti, nákupy, společnost a doprovod k lékaři.':'Najděte ověřenou pečovatelku ve svém okolí.';
+  const h=document.querySelector('#view-search .page-head h1');if(h)h.textContent=searchKind==='helper'?'Hledat pomoc nablízku':'Hledat pečující';
+  const sub=document.querySelector('#view-search .page-head p');if(sub)sub.textContent=searchKind==='helper'?'Pomoc nablízku: lidé s ověřenou totožností – pomoc v domácnosti, nákupy, společnost a doprovod k lékaři.':'Najděte ověřené pečující ve svém okolí.';
   CARE_COMPARE_IDS.length=0;if(typeof renderCareCompareBar==='function')renderCareCompareBar();
   renderFilters();renderCare();
 }
@@ -1757,11 +1757,11 @@ function renderCare(){
   if(!sorters[sortBy])list.sort((a,b)=>(hasPerm(b,'priorityRanking')?1:0)-(hasPerm(a,'priorityRanking')?1:0));
   if(distanceMode)list.sort((a,b)=>(outOfRange(a)?1:0)-(outOfRange(b)?1:0));
   const cnt=document.getElementById('careCount');
-  if(cnt){const n=list.length;cnt.textContent=n+' '+(searchKind==='helper'?(n===1?'nabídka':(n>=2&&n<=4?'nabídky':'nabídek')):(n===1?'pečovatelka':(n>=2&&n<=4?'pečovatelky':'pečovatelek')));}
+  if(cnt){const n=list.length;cnt.textContent=n+' '+(searchKind==='helper'?(n===1?'nabídka':(n>=2&&n<=4?'nabídky':'nabídek')):(n===1?'pečující':(n>=2&&n<=4?'pečující':'pečujících')));}
   const g=document.getElementById('careGrid');
   if(!list.length){
-    const emptyMsg=favOnly?'Zatím nemáte žádné oblíbené pečovatelky. Přidejte si je srdíčkem na jejich kartě.'
-      :(availabilityFilterIds?'V tomto termínu nemá volno žádná pečovatelka. Zkuste jiný den nebo čas.':(searchKind==='helper'?'Zatím tu není nikdo z Pomoci nablízku, kdo by odpovídal filtru. Zkuste pečovatelky – nabízejí i pomoc v domácnosti a nákupy.':'Žádná pečovatelka neodpovídá filtru.'));
+    const emptyMsg=favOnly?'Zatím nemáte žádné oblíbené pečující. Přidejte si je srdíčkem na jejich kartě.'
+      :(availabilityFilterIds?'V tomto termínu nemá nikdo volno. Zkuste jiný den nebo čas.':(searchKind==='helper'?'Zatím tu není nikdo z Pomoci nablízku, kdo by odpovídal filtru. Zkuste pečující – nabízejí i pomoc v domácnosti a nákupy.':'Filtru nikdo neodpovídá.'));
     g.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:50px;color:var(--muted)">${emptyMsg}</div>`;return;
   }
   g.innerHTML=list.map(c=>{
@@ -1839,7 +1839,7 @@ function runCareMatcher(event){
 function toggleCareCompare(id){
   id=Number(id);const i=CARE_COMPARE_IDS.indexOf(id);
   if(i>=0)CARE_COMPARE_IDS.splice(i,1);
-  else if(CARE_COMPARE_IDS.length>=3){toast('Porovnat lze nejvýše tři pečovatelky.','info');return;}
+  else if(CARE_COMPARE_IDS.length>=3){toast('Porovnat lze nejvýše tři profily.','info');return;}
   else CARE_COMPARE_IDS.push(id);
   renderCareCompareBar();renderCare();
 }
@@ -1850,7 +1850,7 @@ function renderCareCompareBar(){
   bar.innerHTML=`<div class="care-compare-selected"><b>Porovnání (${rows.length}/3)</b>${rows.map(c=>`<span>${avaHtml(c.init,c.photo,'width:30px;height:30px;font-size:10px')}${esc(c.name)}<button type="button" aria-label="Odebrat ${esc(c.name)}" onclick="toggleCareCompare(${c.id})">×</button></span>`).join('')}</div><button class="btn btn-gold" type="button" onclick="openCareCompare()" ${rows.length<2?'disabled':''}>Porovnat profily</button>`;
 }
 function openCareCompare(){
-  const rows=CARE_COMPARE_IDS.map(id=>cg(id)).filter(Boolean);if(rows.length<2){toast('Vyberte alespoň dvě pečovatelky.','info');return;}
+  const rows=CARE_COMPARE_IDS.map(id=>cg(id)).filter(Boolean);if(rows.length<2){toast('Vyberte alespoň dva profily.','info');return;}
   const fields=[['Hodnocení',c=>`${c.rating} / 5 (${c.reviews})`],['Praxe',c=>`${c.exp} let`],['Lokalita',c=>esc(c.loc)],['Cena',c=>`${c.rate} Kč / hod`],['Dojezd',c=>c.radius?`${c.radius} km`:'neuvedeno'],['Jazyky',c=>(c.langs||[]).map(l=>esc(langName(l))).join(', ')],['Služby',c=>c.services.map(sName).join(', ')]];
   document.getElementById('careCompareContent').innerHTML=`<div class="care-compare-grid" style="--care-compare-cols:${rows.length}"><div></div>${rows.map(c=>`<div class="care-compare-person">${avaHtml(c.init,c.photo)}<b>${esc(c.name)}</b></div>`).join('')}${fields.map(([label,get])=>`<div class="care-compare-label">${label}</div>${rows.map(c=>`<div>${get(c)}</div>`).join('')}`).join('')}<div></div>${rows.map(c=>`<div><button class="btn btn-gold btn-block" onclick="closeCareCompare();openProfile(${c.id})">Zobrazit profil</button></div>`).join('')}</div>`;
   document.getElementById('careCompareModal').classList.add('open');document.body.style.overflow='hidden';
@@ -1863,7 +1863,7 @@ async function openProfile(id,fromPop){
     try{
       await ensureDeferredViewsLoaded();
     }catch(e){
-      toast('Nepodařilo se načíst profil pečovatelky.','declined');
+      toast('Nepodařilo se načíst profil pečující osoby.','declined');
       return;
     }
   }
@@ -2187,7 +2187,7 @@ function reviewRowHTML(r,c){
   const isMine=!!(auth.role==='caregiver'&&auth.email&&c.email&&auth.email.toLowerCase()===c.email.toLowerCase());
   let extra='';
   if(r.reply){
-    extra=`<div class="rev-reply"><b>Odpověď pečovatelky</b><p>${esc(r.reply)}</p>${isMine?`<button type="button" class="lnk" onclick="deleteReviewReply(${r.id})">Smazat odpověď</button>`:''}</div>`;
+    extra=`<div class="rev-reply"><b>Odpověď pečující osoby</b><p>${esc(r.reply)}</p>${isMine?`<button type="button" class="lnk" onclick="deleteReviewReply(${r.id})">Smazat odpověď</button>`:''}</div>`;
   }else if(isMine&&r.id){
     extra=`<button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="openReviewReplyBox(${r.id})">Odpovědět</button>
       <div class="rev-reply-form" id="revReplyForm${r.id}" hidden>
@@ -2326,7 +2326,7 @@ async function renderPublicAccount(p,token,fromPop){
   const grid=document.getElementById('profileGrid');
   if(!grid)return;
   state.caregiverId=null;state.profileToken=token;state.profileSlug=null;state.profileKind='account';
-  const roleLabel=p.role==='caregiver'?'Pečovatelka':'Rodina';
+  const roleLabel=p.role==='caregiver'?'Pečující':'Rodina';
   const since=p.memberSince?('Člen od '+String(p.memberSince).slice(0,4)):'';
   grid.innerHTML=`
     <div class="pcard">
@@ -2370,7 +2370,7 @@ function familyReviewRowHTML(r){
       </div>
     </div>`:'';
   const reportBlock=(auth.loggedIn&&r.id&&!r.mine)?`<button type="button" class="lnk" style="margin-top:8px" onclick="openReportReview(${r.id},'family_review')">Nahlásit</button>`:'';
-  return `<div class="rev"><div class="ava">${esc(initials(r.caregiverName||'?'))}</div><div><div class="rb">${esc(r.caregiverName||'Pečovatelka')} <span class="stars" style="font-size:12px">${starsRow(r.stars,12)}</span></div><div class="rt">${esc(r.text)}</div>${mineBlock}${reportBlock}</div></div>`;
+  return `<div class="rev"><div class="ava">${esc(initials(r.caregiverName||'?'))}</div><div><div class="rb">${esc(r.caregiverName||'Pečující')} <span class="stars" style="font-size:12px">${starsRow(r.stars,12)}</span></div><div class="rt">${esc(r.text)}</div>${mineBlock}${reportBlock}</div></div>`;
 }
 function openFamilyReviewEditBox(id){
   const box=document.getElementById('famRevEditForm'+id);if(!box)return;
@@ -2433,7 +2433,7 @@ function openBooking(id){
 }
 function rebookOrder(oid,recurring){
   const o=ORDERS.find(x=>Number(x.oid)===Number(oid));if(!o)return;
-  const c=cg(o.cid);if(!c){toast('Profil pečovatelky už není dostupný.','declined');return;}
+  const c=cg(o.cid);if(!c){toast('Profil pečující osoby už není dostupný.','declined');return;}
   const services=String(o.service||'').split(',').filter(s=>c.services.includes(s));
   state.bkServices=services.length?services:[c.services[0]];state.bkHours=Number(o.hours)||4;state.bkFreshDate=true;
   rebookDraft={cid:o.cid,addr:o.addr,note:o.note,km:o.km,recurring:!!recurring};
@@ -2499,7 +2499,7 @@ function updateSummary(){
   const d=document.getElementById('bkDate').value;const t=document.getElementById('bkTime').value;
   const dateStr=d?new Date(d).toLocaleDateString('cs-CZ',{day:'numeric',month:'long',year:'numeric'}):'—';
   const recNote=document.getElementById('bkRecurringNote');
-  if(recNote)recNote.textContent=`Vytvoří se ${occurrences} samostatných objednávek — pečovatelka musí každou zvlášť potvrdit. Termíny, kde má obsazeno nebo blokováno, se přeskočí.`;
+  if(recNote)recNote.textContent=`Vytvoří se ${occurrences} samostatných objednávek — pečující musí každou zvlášť potvrdit. Termíny, kde má obsazeno nebo blokováno, se přeskočí.`;
   document.getElementById('summaryCard').innerHTML=`
     <h3>Souhrn objednávky</h3>
     <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
@@ -2515,7 +2515,7 @@ function updateSummary(){
     ${transport>0?`<div class="row"><span class="l">Doprava${isRecurring?' (za termín)':''}</span><span class="r">${transport.toLocaleString('cs-CZ')} Kč (${km} km × ${c.kmPrice} Kč)</span></div>`:''}
     <div class="grand"><span class="l" style="font-size:15px;color:#fff">Celkem${isRecurring?' (za všechny termíny)':''}</span><span class="big">${total.toLocaleString('cs-CZ')} Kč</span></div>
     <button class="btn btn-gold btn-block" style="margin-top:22px" onclick="confirmBooking()">${isRecurring?'Potvrdit opakovanou objednávku':'Potvrdit objednávku'}</button>
-    <p style="font-size:11.5px;color:#8E9A8F;text-align:center;margin-top:12px">Platba proběhne až po potvrzení pečovatelkou.</p>`;
+    <p style="font-size:11.5px;color:#8E9A8F;text-align:center;margin-top:12px">Platba proběhne až po potvrzení pečující osobou.</p>`;
 }
 let bookingInFlight=false;
 function confirmBooking(){
@@ -2544,7 +2544,7 @@ function confirmBooking(){
     api('/recurring-bookings',{method:'POST',body:{cid:c.id,service:serviceCsv,hours,date,time,addr,note,km,lat:geo.lat,lng:geo.lng,postal_code:geo.postal_code,occurrences}})
       .then(r=>{
         r.created.forEach(o=>{ORDERS.unshift(o);orderSeq=Math.max(orderSeq,o.oid);});
-        const skippedNote=r.skipped.length?` (${r.skipped.length} termínů se nepodařilo vytvořit — pečovatelka je má obsazené)`:'';
+        const skippedNote=r.skipped.length?` (${r.skipped.length} termínů se nepodařilo vytvořit — pečující je má obsazené)`:'';
         toast(`Vytvořeno ${r.created.length} objednávek u <b>${esc(c.name)}</b>${skippedNote}`,'success');
         setTimeout(()=>go('bookings'),900);
       })
@@ -2757,7 +2757,7 @@ function renderSettings(){
   const name=auth.loggedIn?auth.name:'Host';
   document.getElementById('setName').textContent=auth.loggedIn?dispName(auth):name;
   document.getElementById('setEmail').textContent=auth.loggedIn?auth.email:'—';
-  document.getElementById('setRole').textContent=auth.role==='caregiver'?'Účet pečovatelky':(auth.role==='admin'?'Správce systému':'Účet rodiny');
+  document.getElementById('setRole').textContent=auth.role==='caregiver'?'Účet pro pečující':(auth.role==='admin'?'Správce systému':'Účet rodiny');
   const setNameInput=document.getElementById('setNameInput');if(setNameInput)setNameInput.value=auth.loggedIn?auth.name:'';
   const setTitulInput=document.getElementById('setTitulInput');if(setTitulInput)setTitulInput.value=auth.loggedIn?(auth.titul||''):'';
   lockVerifiedNameFields(setNameInput,setTitulInput);
@@ -3066,7 +3066,7 @@ function updateAuthUI(){
     document.getElementById('avatarName').textContent=auth.name.split(/\s+/)[0];
     document.getElementById('amName').textContent=dispName(auth);
     document.getElementById('amEmail').textContent=auth.email;
-    document.getElementById('amBadgeText').textContent=auth.role==='caregiver'?'Účet pečovatelky':(auth.role==='admin'?'Správce systému':'Účet rodiny');
+    document.getElementById('amBadgeText').textContent=auth.role==='caregiver'?'Účet pro pečující':(auth.role==='admin'?'Správce systému':'Účet rodiny');
     const mi=(fn,label,path)=>`<a role="menuitem" tabindex="0" onclick="${fn}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">${path}</svg>${label}</a>`;
     const chatIcon='<path d="M4 5h16v11H9l-5 4V5Z" stroke="#7A736A" stroke-width="1.6" stroke-linejoin="round"/>';
     const gridIcon='<rect x="4" y="4" width="7" height="7" rx="1.5" stroke="#7A736A" stroke-width="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.5" stroke="#7A736A" stroke-width="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.5" stroke="#7A736A" stroke-width="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.5" stroke="#7A736A" stroke-width="1.6"/>';
@@ -3078,7 +3078,7 @@ function updateAuthUI(){
         +mi("go('admin-verify')",zad,shieldIcon)
         +mi("go('admin-orders')",'Objednávky','<rect x="4" y="5" width="16" height="16" rx="2" stroke="#7A736A" stroke-width="1.6"/><path d="M4 9h16M8 3v4M16 3v4" stroke="#7A736A" stroke-width="1.6" stroke-linecap="round"/>')
         +mi("go('admin-chats')",'Konverzace',chatIcon)
-        +mi("go('admin-caregivers')",'Pečovatelky','<circle cx="12" cy="8" r="3.4" stroke="#7A736A" stroke-width="1.6"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" stroke="#7A736A" stroke-width="1.6"/>')
+        +mi("go('admin-caregivers')",'Pečující','<circle cx="12" cy="8" r="3.4" stroke="#7A736A" stroke-width="1.6"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" stroke="#7A736A" stroke-width="1.6"/>')
         +mi("go('admin-users')",'Rodiny','<circle cx="9" cy="8" r="3" stroke="#7A736A" stroke-width="1.6"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5M16 7a3 3 0 0 1 0 6m5 6c0-2.4-1.6-4.2-4-4.8" stroke="#7A736A" stroke-width="1.6"/>')
         +mi("go('admin-broadcast')",'Zprávy (hromadné)','<path d="M4 5h16v11H9l-5 4V5Z" stroke="#7A736A" stroke-width="1.6" stroke-linejoin="round"/>')
         +mi("go('admin-plans')",'Tarify','<rect x="3" y="5.5" width="18" height="13" rx="2.3" stroke="#7A736A" stroke-width="1.6"/><path d="M3 10h18" stroke="#7A736A" stroke-width="1.6"/>')
@@ -3276,7 +3276,7 @@ async function submitResetPassword(e){
 
 /* ---------- LEGAL / PRÁVNÍ STRÁNKY ---------- */
 const LEGAL={
-  gdpr:{title:'Ochrana osobních údajů',upd:'Naposledy aktualizováno: 6. června 2026',lead:'Jak chráníme osobní údaje rodin, pečovatelek i dalších uživatelů platformy ZENVORIA.',body:`
+  gdpr:{title:'Ochrana osobních údajů',upd:'Naposledy aktualizováno: 6. června 2026',lead:'Jak chráníme osobní údaje rodin, pečujících i dalších uživatelů platformy ZENVORIA.',body:`
     <p>Ochrana vašich osobních údajů je pro ZENVORIA prioritou. Tento dokument popisuje, jaké údaje zpracováváme, za jakým účelem a jaká práva v souvislosti s nimi máte. Zpracování probíhá v souladu s nařízením (EU) 2016/679 (GDPR) a zákonem č. 110/2019 Sb.</p>
     <h2>1. Správce údajů</h2>
     <p>Správcem osobních údajů je ZENVORIA s.r.o., IČO 000 00 000, se sídlem v Praze. Kontakt: <a href="mailto:miklasova@zenvoria.cz">miklasova@zenvoria.cz</a>.</p>
@@ -3284,7 +3284,7 @@ const LEGAL={
     <ul>
       <li>Identifikační a kontaktní údaje (jméno, e-mail, telefon, adresa).</li>
       <li>Údaje o objednávkách péče a komunikaci v aplikaci.</li>
-      <li>U pečovatelek doklady o ověření, certifikace a reference.</li>
+      <li>U pečujících doklady o ověření, certifikace a reference.</li>
       <li>Technické údaje (IP adresa, typ zařízení, soubory cookies).</li>
     </ul>
     <h2>3. Účel a právní základ zpracování</h2>
@@ -3301,21 +3301,21 @@ const LEGAL={
     <h2>6. Kontakt</h2>
     <p>S dotazy ke zpracování osobních údajů se obraťte na <a href="mailto:miklasova@zenvoria.cz">miklasova@zenvoria.cz</a>.</p>`},
   terms:{title:'Obchodní podmínky',upd:'Účinné od: 29. prosince 2026',lead:'Pravidla používání platformy ZENVORIA, registrace, objednávek péče a odpovědnosti jednotlivých stran.',body:`
-    <p>Tyto obchodní podmínky upravují práva a povinnosti při užívání platformy ZENVORIA, která zprostředkovává spojení mezi rodinami a ověřenými pečovatelkami.</p>
+    <p>Tyto obchodní podmínky upravují práva a povinnosti při užívání platformy ZENVORIA, která zprostředkovává spojení mezi rodinami a ověřenými pečujícími.</p>
     <h2>1. Úvodní ustanovení</h2>
     <p>Provozovatelem platformy je ZENVORIA s.r.o. Registrací a užíváním služby vyjadřujete souhlas s těmito podmínkami.</p>
     <h2>2. Vymezení pojmů</h2>
     <ul>
       <li><b>Uživatel</b> — rodina nebo osoba poptávající péči.</li>
-      <li><b>Pečovatelka</b> — ověřený poskytovatel pečovatelských služeb.</li>
-      <li><b>Zprostředkování</b> — propojení uživatele a pečovatelky prostřednictvím platformy.</li>
+      <li><b>Pečující</b> — ověřený poskytovatel pečovatelských služeb.</li>
+      <li><b>Zprostředkování</b> — propojení uživatele a pečující osoby prostřednictvím platformy.</li>
     </ul>
     <h2>3. Registrace a účet</h2>
     <p>Uživatel je povinen uvádět pravdivé údaje a chránit přístupové údaje ke svému účtu. Za aktivity provedené pod účtem odpovídá jeho držitel.</p>
     <h2>4. Zprostředkování péče</h2>
-    <p>ZENVORIA poskytuje technologickou platformu pro vyhledání a objednání péče. Samotnou péči poskytuje pečovatelka, která za ni nese odpovědnost. Pečovatelky procházejí ověřením dokladů a referencí.</p>
+    <p>ZENVORIA poskytuje technologickou platformu pro vyhledání a objednání péče. Samotnou péči poskytuje pečující osoba, která za ni nese odpovědnost. Pečující procházejí ověřením dokladů a referencí.</p>
     <h2>5. Ceny a platby</h2>
-    <p>Ceny péče jsou uvedeny u jednotlivých pečovatelek. Péči platí uživatel přímo pečovatelce způsobem, na kterém se spolu domluví; platba neprochází přes platformu. ZENVORIA si z ceny péče neúčtuje žádnou provizi ani zprostředkovatelský poplatek. Pečovatelky platí platformě pouze předplatné podle aktuálního ceníku, a to kartou přes zabezpečenou platební bránu.</p>
+    <p>Ceny péče jsou uvedeny u jednotlivých pečujících. Péči platí uživatel přímo pečující osobě způsobem, na kterém se spolu domluví; platba neprochází přes platformu. ZENVORIA si z ceny péče neúčtuje žádnou provizi ani zprostředkovatelský poplatek. Pečující platí platformě pouze předplatné podle aktuálního ceníku, a to kartou přes zabezpečenou platební bránu.</p>
     <h2>6. Zrušení a storno</h2>
     <p>Objednávku lze bezplatně zrušit nejpozději 24 hodin před začátkem péče. Při pozdějším zrušení může být účtován storno poplatek.</p>
     <h2>7. Odpovědnost a reklamace</h2>
@@ -3408,7 +3408,7 @@ function renderRecurringBookings(){
     const c=cg(r.cid);
     return `<div class="order">
       ${c?avaHtml(c.init,c.photo):''}
-      <div class="od"><b>${c?esc(c.name):'Pečovatelka'}</b><div class="det">${sNames(r.service)} · Každou ${RB_WEEKDAY_NAMES[r.weekday]||''} v ${esc(r.time)} (${r.occurrences}×)</div></div>
+      <div class="od"><b>${c?esc(c.name):'Pečující'}</b><div class="det">${sNames(r.service)} · Každou ${RB_WEEKDAY_NAMES[r.weekday]||''} v ${esc(r.time)} (${r.occurrences}×)</div></div>
       <div class="ost"><button class="btn btn-decline btn-sm" onclick="cancelRecurringBooking(${r.id})">Zrušit sérii</button></div>
     </div>`;
   }).join('');
@@ -3467,7 +3467,7 @@ function renderFamilyDash(){
   const unread=chatUnread();
   document.getElementById('famIntro').textContent=up.length
     ?`Máte ${up.length} ${up.length===1?'nadcházející objednávku':(up.length<5?'nadcházející objednávky':'nadcházejících objednávek')}.`
-    :'Zatím nemáte žádné objednávky — najděte si pečovatelku.';
+    :'Zatím nemáte žádné objednávky — najděte si pečující.';
   const stats=[
     {ic:'M8 2v4M16 2v4M4 9h16M4 5h16v15H4z',v:up.length,l:'Nadcházející objednávky'},
     {ic:'M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',v:pend,l:'Čeká na potvrzení'},
@@ -3487,7 +3487,7 @@ function renderFamilyDash(){
     trust.innerHTML=`
       ${nc?`<div class="order" style="cursor:pointer" role="button" tabindex="0" onclick="openProfile(${nc.id})">
         ${avaHtml(nc.init,nc.photo)}
-        <div class="od"><b>Přijde: ${esc(nc.name)}</b><div class="det">${fmtDate(next.date)} · ${next.time} · ${cgBadges(nc,{max:1})||'ověřená'}</div></div>
+        <div class="od"><b>Přijde: ${esc(nc.name)}</b><div class="det">${fmtDate(next.date)} · ${next.time} · ${cgBadges(nc,{max:1})||'ověřeno'}</div></div>
         <div class="ost"><span class="status ok">${starFillSVG(11)} ${nc.rating}</span></div>
       </div>`:'<div class="empty" style="padding:14px">Zatím nemáte naplánovanou péči.</div>'}
       <div class="qa" style="margin-top:10px">
@@ -3498,7 +3498,7 @@ function renderFamilyDash(){
   if(reviewsPanel){
     reviewsPanel.hidden=!FAMILY_REVIEWS.length;
     if(FAMILY_REVIEWS.length)document.getElementById('famReviewsList').innerHTML=FAMILY_REVIEWS.map(r=>`
-      <div class="rev"><div class="ava">${esc(initials(r.caregiverName||'?'))}</div><div><div class="rb">${esc(r.caregiverName||'Pečovatelka')} <span class="stars" style="font-size:12px">${starsRow(r.stars,12)}</span></div><div class="rt">${esc(r.text)}</div></div></div>`).join('');
+      <div class="rev"><div class="ava">${esc(initials(r.caregiverName||'?'))}</div><div><div class="rb">${esc(r.caregiverName||'Pečující')} <span class="stars" style="font-size:12px">${starsRow(r.stars,12)}</span></div><div class="rt">${esc(r.text)}</div></div></div>`).join('');
   }
   const cgRow=c=>`
     <div class="order" style="cursor:pointer" role="button" tabindex="0" onclick="openProfile(${c.id})">
@@ -3619,7 +3619,7 @@ function renderPricing(){
           return `<div class="verify-banner ok" style="margin-bottom:24px"><span class="vb-ic">${planIcon(cur,30)}</span><div class="vb-t"><b>Váš aktuální tarif: ${PLANS[cur].name}</b><span>${esc(validTxt)}.${cardNote}</span></div></div>`;
         })()
       : `<div class="verify-banner wait" style="margin-bottom:24px"><span class="vb-ic" style="color:var(--gold-deep)">${warnSVG(26)}</span><div class="vb-t"><b>Nemáte aktivní tarif</b><span>Bez tarifu vás rodiny neuvidí ve vyhledávání. Vyberte si START nebo PREMIUM.</span></div></div>`)
-    :`<div class="verify-banner wait" style="margin-bottom:24px"><span class="vb-ic" style="color:var(--gold-deep)">${userSVG(26)}</span><div class="vb-t"><b>Jste pečovatelka?</b><span>Zaregistrujte se a vyberte si tarif. Ceník je informativní.</span></div></div>`;
+    :`<div class="verify-banner wait" style="margin-bottom:24px"><span class="vb-ic" style="color:var(--gold-deep)">${userSVG(26)}</span><div class="vb-t"><b>Chcete pečovat?</b><span>Zaregistrujte se a vyberte si tarif. Ceník je informativní.</span></div></div>`;
   document.getElementById('planGrid').innerHTML=['start','premium'].map(key=>{
     const p=PLANS[key];const featured=key==='premium';
     let action;
@@ -3637,7 +3637,7 @@ function renderPricing(){
       <h3>${planIcon(key,22)} ${p.name}</h3>
       <div class="pl-price">${planPrice(key)>0?fmtMoney(planPrice(key))+' <span>/ měsíc</span>':'Zdarma'}</div>
       ${planPrice(key)>0?'<div class="pl-trial">'+checkSVG()+' Prvních 3 měsíce zdarma</div>':''}
-      <div class="pl-sub">${featured?'Pro pečovatelky, které chtějí být více vidět.':(planPrice('start')>0?'Pro pečovatelky, které začínají.':'Základní tarif zdarma — automaticky po ověření.')}</div>
+      <div class="pl-sub">${featured?'Pro pečující, kteří chtějí být více vidět.':(planPrice('start')>0?'Pro pečující, kteří začínají.':'Základní tarif zdarma — automaticky po ověření.')}</div>
       <ul>${p.feats.map(f=>`<li>${f}</li>`).join('')}</ul>
       ${action}
     </div>`;}).join('');
@@ -3764,10 +3764,10 @@ function payConfirm(e){
 /* odkaz „Ověření" — pečovatelku pošle na formulář, ostatní na přihlášení */
 function goVerify(){
   if(auth.loggedIn&&auth.role==='caregiver')go('cg-verify');
-  else{toast('Přihlaste se jako pečovatelka a dokončete ověření.');go('login');}
+  else{toast('Přihlaste se jako pečující a dokončete ověření.');go('login');}
 }
 const VER_BANNER={
-  verified:{cls:'ok',ic:`<span style="color:#2E7D46">${checkCircleSVG(28)}</span>`,t:'Jste ověřená pečovatelka',s:'Váš profil je viditelný rodinám ve vyhledávání.'},
+  verified:{cls:'ok',ic:`<span style="color:#2E7D46">${checkCircleSVG(28)}</span>`,t:'Máte ověřený profil',s:'Váš profil je viditelný rodinám ve vyhledávání.'},
   submitted:{cls:'wait',ic:`<span style="color:#B7791F">${svgWrap(28,'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 8v4.5l2.8 1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>')}</span>`,t:'Žádost čeká na schválení',s:'Správce kontroluje vaše doklady, zpravidla do 48 hodin.'},
   rejected:{cls:'bad',ic:`<span style="color:#C0473B">${warnSVG(28)}</span>`,t:'Žádost byla zamítnuta',s:'Upravte prosím údaje a odešlete znovu.'},
   pending:{cls:'wait',ic:`<span style="color:#C9A233">${editSVG(28)}</span>`,t:'Dokončete své ověření',s:'Vyplňte formulář a nahrejte osvědčení, abyste se zobrazili rodinám.'}
@@ -3947,7 +3947,7 @@ function renderVerifiedPanel(){
   return `
     <div class="vsum-head">
       <span class="vsum-ic" style="color:#2E7D46">${svgWrap(28,'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="m8 12 2.6 2.6L16 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>')}</span>
-      <div><h3 style="margin:0">Jste ověřená pečovatelka</h3>
+      <div><h3 style="margin:0">Máte ověřený profil</h3>
         <span style="color:var(--muted);font-size:13px">Váš profil je viditelný rodinám ve vyhledávání.</span></div>
     </div>
     <div class="vsum-l" style="margin-bottom:8px">Vaše osvědčení</div>
@@ -3983,8 +3983,8 @@ async function addCertification(){
 function renderCgVerify(){
   const st=cgStatus();
   let b=VER_BANNER[st]||VER_BANNER.pending;
-  if(st==='verified'&&cgPlan()==='premium')b={cls:'ok',ic:diamondSVG(30,'#13A552'),t:'Premium ověřená pečovatelka',s:'Máte odznak Premium a vyšší zobrazení ve vyhledávání.'};
-  if(st==='verified'&&isHelper(CAREGIVERS.find(x=>x.email===auth.email)))b={cls:'ok',ic:b.ic,t:'Jste ověřená – Pomoc nablízku',s:'Váš profil vidí rodiny v záložce Pomoc nablízku. Když doplníte osvědčení níže, stanete se pečovatelkou a můžete nabízet i odbornou péči.'};
+  if(st==='verified'&&cgPlan()==='premium')b={cls:'ok',ic:diamondSVG(30,'#13A552'),t:'Máte ověřený profil Premium',s:'Máte odznak Premium a vyšší zobrazení ve vyhledávání.'};
+  if(st==='verified'&&isHelper(CAREGIVERS.find(x=>x.email===auth.email)))b={cls:'ok',ic:b.ic,t:'Máte ověřený profil – Pomoc nablízku',s:'Váš profil vidí rodiny v záložce Pomoc nablízku. Když doplníte osvědčení níže, budete moct nabízet i odbornou péči.'};
   const rej=VERIFICATIONS.filter(v=>v.email===auth.email&&v.status==='rejected').slice(-1)[0];
   const fix=st==='rejected'&&rej&&isFixReason(rej.reason);
   if(fix)b={cls:'wait',ic:`<span style="color:#B7791F">${editSVG(28)}</span>`,t:'Žádost je potřeba opravit',s:'Opravte prosím tyto body a odešlete žádost znovu:'};
@@ -4319,7 +4319,7 @@ function renderAdminDoneVerifyDetail(v){
       <div class="vreq-field"><div class="vreq-k">${capSVG(14)} Osvědčení</div><div class="vreq-v">${verifyCertDetails(v)||'—'}</div></div>
       ${(v.services||[]).length?`<div class="vreq-field"><div class="vreq-k">Nabízené služby</div><div class="vreq-chips">${svc}</div></div>`:''}
       ${v.refs?`<div class="vreq-field"><div class="vreq-k">Reference</div><div class="vreq-v">${esc(v.refs)}</div></div>`:''}
-      ${v.note?`<div class="vreq-field"><div class="vreq-k">Poznámka pečovatelky</div><div class="vreq-v">${esc(v.note)}</div></div>`:''}
+      ${v.note?`<div class="vreq-field"><div class="vreq-k">Poznámka pečující osoby</div><div class="vreq-v">${esc(v.note)}</div></div>`:''}
       ${v.reason?`<div class="vreq-field"><div class="vreq-k">Důvod rozhodnutí</div><div class="vreq-v">${esc(v.reason)}</div></div>`:''}
       <div class="vreq-field"><div class="vreq-k">Podáno</div><div class="vreq-v">${fmtDate(v.date)}</div></div>
     </div>
@@ -4499,7 +4499,7 @@ function renderAdminDash(){
   const ordDates=ORDERS.map(o=>o.createdAt||o.date);
   const stats=[
     {ic:'M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5l-8-3Z',v:pend,l:'Čeká na ověření',view:'admin-verify',series:admSeries(verDates,30,false),d:admRecent(verDates,7),u:'nových za 7 dní'},
-    {ic:'M20 6 9 17l-5-5',v:verified,l:'Ověřené pečovatelky',view:'admin-caregivers',series:admSeries(cgJoined,30,true),d:admRecent(cgJoined,7),u:'za 7 dní'},
+    {ic:'M20 6 9 17l-5-5',v:verified,l:'Ověření pečující',view:'admin-caregivers',series:admSeries(cgJoined,30,true),d:admRecent(cgJoined,7),u:'za 7 dní'},
     {ic:'M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 20c0-3.5 3-6 6-6s6 2.5 6 6',v:USERS.filter(u=>u.role==='family').length,l:'Registrované rodiny',view:'admin-users',series:admSeries(famJoined,30,true),d:admRecent(famJoined,7),u:'za 7 dní'},
     {ic:'M4 5h16v15H4zM8 2v4M16 2v4M4 9h16',v:ORDERS.length,l:'Objednávek celkem',view:'admin-orders',series:admSeries(ordDates,30,true),d:admRecent(ordDates,7),u:'za 7 dní'}
   ];
@@ -4560,11 +4560,11 @@ function renderAdminAttention(){
     gem:'<path d="M12 21 3 9.5 6.5 4h11L21 9.5 12 21Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3 9.5h18" stroke="currentColor" stroke-width="1.7"/>',
     user:'<circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'};
   const items=[
-    {n:pend,t:'Žádosti o ověření',d:'Pečovatelky čekají na kontrolu dokladů.',v:'admin-verify',lvl:'hi',ic:I.shield},
+    {n:pend,t:'Žádosti o ověření',d:'Pečující čekají na kontrolu dokladů.',v:'admin-verify',lvl:'hi',ic:I.shield},
     {n:REPORTS.length,t:'Nahlášení ke kontrole',d:'Nahlášené recenze nebo zprávy.',v:'admin-reports',lvl:'hi',ic:I.flag},
-    {n:pendOrders.length,t:'Objednávky bez potvrzení',d:urgent?`Z toho ${urgent} s termínem do zítřka.`:'Čekají na reakci pečovatelky.',v:'admin-orders',lvl:urgent?'hi':'mid',ic:I.clock},
+    {n:pendOrders.length,t:'Objednávky bez potvrzení',d:urgent?`Z toho ${urgent} s termínem do zítřka.`:'Čekají na reakci pečujících.',v:'admin-orders',lvl:urgent?'hi':'mid',ic:I.clock},
     {n:expiring,t:'Tarify končící do 7 dní',d:'Zkušební nebo ručně nastavený tarif brzy vyprší.',v:'admin-caregivers',lvl:'mid',ic:I.gem},
-    {n:noPlan,t:'Ověřené pečovatelky bez tarifu',d:'Můžete jim poslat upozornění na tarif.',v:'admin-caregivers',lvl:'low',ic:I.user},
+    {n:noPlan,t:'Ověření pečující bez tarifu',d:'Můžete jim poslat upozornění na tarif.',v:'admin-caregivers',lvl:'low',ic:I.user},
   ].filter(x=>x.n>0);
   const cnt=document.getElementById('admAttnCount');if(cnt)cnt.textContent=items.length;
   el.innerHTML=items.length?items.map(x=>`<button type="button" class="adm-attn-item lvl-${x.lvl}" onclick="go('${x.v}')">
@@ -4645,7 +4645,7 @@ function renderAdminVerify(){
       </div>
     </div>`).join(''):'<div class="empty">'+clockSVG(15)+' Žádné čekající žádosti.</div>';
   document.getElementById('admVerDone').innerHTML=done.length?`
-    <table class="adm-table"><thead><tr><th>Pečovatelka</th><th>Osvědčení</th><th>Datum</th><th style="text-align:right">Výsledek</th></tr></thead><tbody>
+    <table class="adm-table"><thead><tr><th>Pečující</th><th>Osvědčení</th><th>Datum</th><th style="text-align:right">Výsledek</th></tr></thead><tbody>
     ${done.slice().reverse().map(v=>{
       const open=!!ADM_VER_DONE_OPEN[v.id];
       return `<tr class="adm-ver-row ${open?'open':''}">
@@ -4734,37 +4734,37 @@ function tourOpenFirstProfile(){const id=tourFirstCgId();if(id!=null)openProfile
 const TOUR_STEPS=[
   {view:'home',sel:'#navCta',
    title:'1. Najděte pomoc',
-   text:'Začneme tady. Tohle žluté tlačítko „Najít pečovatelku" otevře seznam pečovatelek. Klikněte na „Další" a ukážu vám to.'},
+   text:'Začneme tady. Tohle žluté tlačítko „Najít pečující" otevře seznam pečujících. Klikněte na „Další" a ukážu vám to.'},
   {view:'search',sel:'#q',
    title:'2. Co hledáte?',
-   text:'Sem můžete napsat své město nebo druh péče. Nemusíte ale psát nic — i tak uvidíte všechny pečovatelky ve svém okolí.'},
+   text:'Sem můžete napsat své město nebo druh péče. Nemusíte ale psát nic — i tak uvidíte všechny pečující ve svém okolí.'},
   {view:'search',sel:'#careGrid .care-card',
-   title:'3. Prohlédněte si pečovatelky',
-   text:'Tady jsou pečovatelky. U každé je fotka, hvězdičky (jak jsou s ní rodiny spokojené) a cena za hodinu.'},
+   title:'3. Prohlédněte si pečující',
+   text:'Tady jsou profily pečujících. U každého je fotka, hvězdičky (spokojenost rodin) a cena za hodinu.'},
   {view:'search',sel:'#careGrid .care-card .btn-gold',
    title:'4. Otevřete profil',
    text:'Až se vám některá zalíbí, klikněte na žluté tlačítko „Zobrazit profil". Ukážu vám, jak vypadá.'},
   {action:tourOpenFirstProfile,sel:'#view-profile .book-aside .btn-gold',
    title:'5. Objednejte péči',
-   text:'Tady je vše o pečovatelce — zkušenosti, recenze i ceny. Až budete chtít, kliknete na žluté tlačítko „Objednat službu".'},
+   text:'Tady je vše o vybraném profilu — zkušenosti, recenze i ceny. Až budete chtít, kliknete na žluté tlačítko „Objednat službu".'},
   {sel:null,
    title:'6. Rychlá registrace',
    text:'Před první objednávkou vás požádáme o krátkou bezplatnou registraci — stačí jméno, e-mail a heslo. Je to kvůli vašemu bezpečí. Potom se vrátíte rovnou k objednávce.'},
   {sel:null,
    title:'A to je vše! '+smileSVG(20),
-   text:'Nakonec už jen vyberete den a čas a kliknete na „Rezervovat". S pečovatelkou si můžete kdykoli napsat přes „Zprávy" a všechny termíny najdete v „Moje objednávky". Průvodce si můžete kdykoli pustit znovu.'}
+   text:'Nakonec už jen vyberete den a čas a kliknete na „Rezervovat". S pečující osobou si můžete kdykoli napsat přes „Zprávy" a všechny termíny najdete v „Moje objednávky". Průvodce si můžete kdykoli pustit znovu.'}
 ];
 /* kroky průvodce pro pečovatelky */
 const TOUR_STEPS_CG=[
   {action:function(){go('register');pickRole('caregiver');},sel:'#role-caregiver',
-   title:'1. Zvolte „Pečovatelka"',
-   text:'Při registraci nahoře vyberte „Pečovatelka". Tím si založíte účet pro poskytování péče. Registrace je zdarma.'},
+   title:'1. Zvolte „Pečující"',
+   text:'Při registraci nahoře vyberte „Pečující". Tím si založíte účet pro poskytování péče. Registrace je zdarma.'},
   {sel:'#registerForm',
    title:'2. Vyplňte své údaje',
    text:'Zadejte jméno, e-mail, telefon a heslo. Zabere to jen chvilku a hned můžete pokračovat.'},
   {sel:null,
    title:'3. Ověření totožnosti',
-   text:'Po registraci nahrajete doklad totožnosti a případně certifikát. Náš tým vás ověří — ověřené pečovatelky mají u profilu odznak důvěry a vidí je více rodin.'},
+   text:'Po registraci nahrajete doklad totožnosti a případně certifikát. Náš tým vás ověří — ověření pečující mají u profilu odznak důvěry a vidí je více rodin.'},
   {sel:null,
    title:'4. Nabídka a kalendář',
    text:'Ve svém profilu nastavíte, jaké služby nabízíte a za kolik. V kalendáři jednoduše označíte, kdy máte volno.'},
@@ -4841,7 +4841,7 @@ async function downloadDossier(id){
   const enc=new TextEncoder();
   const certs=Array.isArray(v.certifications)&&v.certifications.length?v.certifications:[{name:v.cert,issuer:v.issuer,validUntil:v.validUntil,fileName:v.fileName}];
   const rows=[
-    ['ZENVORIA — žádost o ověření pečovatelky',''],
+    ['ZENVORIA — žádost o ověření pečující osoby',''],
     ['',''],
     ['Jméno',v.name],['E-mail',v.email],['Telefon',v.phone||''],['Datum narození',v.birthDate||''],
     ['Lokalita',v.loc],['Hodinová sazba (Kč)',String(v.rate)],['Praxe (let)',String(v.exp)],
@@ -4940,10 +4940,10 @@ async function downloadVer(id,which){
   if(data){href=data;}
   else{
     const txt=`ZENVORIA — ukázkový doklad (demo)\n\n`+
-      `Pečovatelka: ${v.name}\nE-mail: ${v.email}\nTelefon: ${v.phone||'—'}\n`+
+      `Pečující: ${v.name}\nE-mail: ${v.email}\nTelefon: ${v.phone||'—'}\n`+
       `Typ souboru: ${which==='selfie'?'Selfie pro ověření identity':'Doklad / osvědčení'}\n`+
       `Název: ${name||'—'}\nDoklad totožnosti: ${v.docType||'—'} č. ${v.docNum||'—'}\n\n`+
-      `Pozn.: Skutečný soubor nahrála pečovatelka ve svém prohlížeči. Tento zástupný soubor `+
+      `Pozn.: Skutečný soubor nahrála pečující osoba ve svém prohlížeči. Tento zástupný soubor `+
       `se generuje u demo žádostí nebo po obnovení stránky.`;
     href='data:text/plain;charset=utf-8,'+encodeURIComponent(txt);
     fname=(name?name.replace(/\.[^.]+$/,''):'demo-doklad')+'.txt';
@@ -4956,7 +4956,7 @@ function approveVerification(id){
   const v=VERIFICATIONS.find(x=>x.id===id);if(!v)return;
   askConfirm({
     title:'Schválit ověření?',
-    message:v.kind==='helper'?`${v.name} bude zveřejněna v Pomoci nablízku (ověřená identita, bez certifikátu).`:`${v.name} bude označena jako ověřená a zveřejněna v katalogu pečovatelek.`,
+    message:v.kind==='helper'?`${v.name} – profil bude zveřejněný v Pomoci nablízku (ověřená identita, bez certifikátu).`:`${v.name} – profil bude ověřený a zveřejněný v katalogu pečujících.`,
     icon:checkCircleSVG(),confirmLabel:'Schválit a zveřejnit',
     onConfirm:()=>doApproveVerification(id)
   });
@@ -4976,15 +4976,15 @@ function doApproveVerification(id){
   cgStatusMap[v.email]='verified';
   apiSync(api('/verifications/'+id+'/approve',{method:'POST'}).then(()=>bootstrap()).then(()=>{renderAdminVerify();renderNav();renderCare();}));
   renderAdminVerify();renderNav();renderCare();
-  toast(`<b>${esc(v.name)}</b> byla ověřena a zveřejněna.`,'success');
+  toast(`<b>${esc(v.name)}</b> – ověření je schválené a profil zveřejněný.`,'success');
 }
 function rejectVerification(id){
   const v=VERIFICATIONS.find(x=>x.id===id);if(!v)return;
   askConfirm({
     title:'Zamítnout žádost?',
-    message:`Žádost ${v.name} bude zamítnuta. Uvedený důvod uvidí pečovatelka.`,
+    message:`Žádost ${v.name} bude zamítnuta. Uvedený důvod uvidí pečující.`,
     icon:warnSVG(),danger:true,confirmLabel:'Zamítnout žádost',
-    input:{label:'Důvod zamítnutí',value:'Nečitelné nebo neplatné osvědčení.',placeholder:'Napište důvod, který uvidí pečovatelka…'},
+    input:{label:'Důvod zamítnutí',value:'Nečitelné nebo neplatné osvědčení.',placeholder:'Napište důvod, který uvidí pečující…'},
     onConfirm:(reason)=>doRejectVerification(id,reason)
   });
 }
@@ -5026,7 +5026,7 @@ function openVerifyFix(id){
       <p class="msub"><b>${esc(v.name)}</b> dostane e-mail na ${esc(v.email||'—')} se seznamem, co je potřeba opravit. Žádost se jí vrátí a může ji poslat znovu.</p>
       <div class="vfx-k">Co je špatně</div>
       <div class="vfx-opts">${VERIFY_FIX_OPTS.map(([k,t,d])=>`<label class="vfx-opt"><input type="checkbox" value="${k}" onchange="vfxSync()"><span class="vfx-box">${checkSVG(13)}</span><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>
-      <label class="vfx-k" for="vfxMsg">Zpráva pro pečovatelku <span>(nepovinné)</span></label>
+      <label class="vfx-k" for="vfxMsg">Zpráva pro pečující osobu <span>(nepovinné)</span></label>
       <textarea id="vfxMsg" class="inp" rows="3" maxlength="800" placeholder="Např. Na fotce dokladu je odlesk a není čitelné číslo. Vyfoťte ho prosím znovu na denním světle." oninput="vfxSync()"></textarea>
       <div class="vfx-err" id="vfxErr"></div>
       <div class="cf-actions">
@@ -5117,7 +5117,7 @@ function renderAdminCaregivers(){
   const noPlanIds=new Set(CAREGIVERS.filter(c=>!c.plan).map(c=>c.id));
   Array.from(cgUpsellSelected).forEach(id=>{if(!noPlanIds.has(id))cgUpsellSelected.delete(id);});
   document.getElementById('admCgBody').innerHTML=filtered.length?filtered.map(c=>{
-    const badge=c.suspended?'<span class="badge off">Pozastavena</span>':(c.verified?'<span class="badge gold">'+checkSVG(12)+' Ověřená</span>':'<span class="badge wait">Neověřená</span>');
+    const badge=c.suspended?'<span class="badge off">Pozastaveno</span>':(c.verified?'<span class="badge gold">'+checkSVG(12)+' Ověřeno</span>':'<span class="badge wait">Neověřeno</span>');
     const isPrem=c.plan==='premium';
     const planBadge=isPrem?`<span class="badge gold">${diamondSVG(11)} PREMIUM</span>`:(c.plan==='start'?'<span class="badge">START</span>':'<span class="badge off">Bez plánu</span>');
     const phoneBadge=!c.phone?' <span class="badge wait">Chybí telefon</span>':'';
@@ -5132,7 +5132,7 @@ function renderAdminCaregivers(){
       <td data-label=""><div class="adm-actions" style="justify-content:flex-end">
         <button class="btn btn-sm btn-gold" onclick="openCgAdmin(${c.id})">Zobrazit</button>
       </div></td>
-    </tr>`;}).join(''):'<tr><td colspan="7" class="empty">Žádné pečovatelky neodpovídají filtru.</td></tr>';
+    </tr>`;}).join(''):'<tr><td colspan="7" class="empty">Filtru nikdo neodpovídá.</td></tr>';
   const selectAll=document.getElementById('admCgSelectAll');
   if(selectAll)selectAll.checked=noPlanIds.size>0&&cgUpsellSelected.size===noPlanIds.size;
   updateCgUpsellBtn();
@@ -5210,7 +5210,7 @@ function openCgAdmin(id){
   setAva(document.getElementById('cgAdminAva'),c.photo||userPhotoByEmail(c.email),c.init);
   const planKey=c.plan==='premium'?'premium':(c.plan==='start'?'start':'none');
   const isPrem=planKey==='premium';
-  const statusBadge=c.suspended?'<span class="badge off">Pozastavená</span>':(c.verified?`<span class="badge gold">${checkSVG(11)} Ověřená</span>`:'<span class="badge wait">Neověřená</span>');
+  const statusBadge=c.suspended?'<span class="badge off">Pozastaveno</span>':(c.verified?`<span class="badge gold">${checkSVG(11)} Ověřeno</span>`:'<span class="badge wait">Neověřeno</span>');
   const planBadge=planKey==='premium'
     ? `<span class="badge gold">${diamondSVG(11)} PREMIUM</span>`
     : (planKey==='start'
@@ -5229,7 +5229,7 @@ function openCgAdmin(id){
   if(untilEl)untilEl.value=c.trialUntil?String(c.trialUntil).slice(0,10):'';
   cgAdminToggleUntil();
   const susBtn=document.getElementById('cgAdminSuspendBtn');
-  if(susBtn){susBtn.textContent=c.suspended?'Obnovit pečovatelku':'Pozastavit';susBtn.className='btn '+(c.suspended?'btn-accept':'btn-decline');}
+  if(susBtn){susBtn.textContent=c.suspended?'Obnovit':'Pozastavit';susBtn.className='btn '+(c.suspended?'btn-accept':'btn-decline');}
   const unvBtn=document.getElementById('cgAdminUnverifyBtn');
   if(unvBtn)unvBtn.style.display=c.verified?'':'none';
   // předplatné zobrazit sbalené — editor se odkryje až přes „Upravit předplatné"
@@ -5251,7 +5251,7 @@ function renderCgAdminVerify(c){
   const el=document.getElementById('cgAdminVerify');if(!el)return;
   const em=String(c.email||'').toLowerCase();
   const list=VERIFICATIONS.filter(v=>em&&String(v.email||'').toLowerCase()===em).sort((a,b)=>b.id-a.id);
-  if(!list.length){el.innerHTML='<div class="cga-ver-none">Pečovatelka zatím nepodala žádost o ověření.</div>';return;}
+  if(!list.length){el.innerHTML='<div class="cga-ver-none">Pečující osoba zatím nepodala žádost o ověření.</div>';return;}
   // přednostně čekající žádost (tu admin právě řeší), jinak schválená, jinak poslední
   const v=list.find(x=>x.status==='submitted')||list.find(x=>x.status==='approved'||x.status==='verified')||list[0];
   const ST={approved:['gold','Schváleno'],verified:['gold','Schváleno'],submitted:['wait','Čeká na schválení'],rejected:['off','Zamítnuto']};
@@ -5264,7 +5264,7 @@ function renderCgAdminVerify(c){
       ${field(shieldSVG(14)+' Doklad totožnosti',`${esc(v.docType||'—')}${v.docNum?` · č. ${esc(v.docNum)}`:''}${v.birthDate?` · narozena ${esc(fmtDate(v.birthDate))}`:''}`)}
       ${field(capSVG(14)+' Osvědčení',verifyCertDetails(v))}
       ${field('Reference',v.refs?esc(v.refs):'')}
-      ${field('Poznámka pečovatelky',v.note?`<i>„${esc(v.note)}“</i>`:'')}
+      ${field('Poznámka pečující osoby',v.note?`<i>„${esc(v.note)}“</i>`:'')}
       ${v.status==='rejected'?field('Důvod zamítnutí',esc(v.reason||'—')):''}
     </div>
     <div class="cga-ver-k">Nahrané soubory</div>
@@ -5301,7 +5301,7 @@ function cgAdminSaveIdentity(){
   if(name.split(/\s+/).filter(Boolean).length<2){toast('Zadejte celé jméno.','declined');return;}
   askConfirm({
     title:'Uložit identitu?',
-    message:`Změníte jméno pečovatelky na ${name}.`,
+    message:`Změníte jméno pečující osoby na ${name}.`,
     confirmLabel:'Uložit',
     onConfirm:async()=>{
       await api('/caregivers/'+c.id,{method:'PATCH',body:{name,titul:val||null}});
@@ -5339,7 +5339,7 @@ function cgAdminSaveContact(){
   if(!isPhone(phone)){toast('Zadejte platné telefonní číslo.','declined');return;}
   askConfirm({
     title:'Uložit kontakt?',
-    message:`Změníte kontakt pečovatelky na ${email} · ${phone}.`,
+    message:`Změníte kontakt pečující osoby na ${email} · ${phone}.`,
     confirmLabel:'Uložit',
     onConfirm:()=>cgAdminDoSaveContact(email,phone)
   });
@@ -5353,7 +5353,7 @@ async function cgAdminDoSaveContact(email,phone){
     const u=USERS.find(x=>String(x.email||'').toLowerCase()===String(oldEmail||'').toLowerCase());
     if(u){u.email=email;u.phone=phone;}
     renderAdminCaregivers();renderAdminUsers();renderCare();openCgAdmin(c.id);
-    toast('Kontakt pečovatelky byl uložen.','success');
+    toast('Kontakt pečující osoby byl uložen.','success');
   }catch(e){toastApiError(e,'Kontakt se nepodařilo uložit.');}
 }
 function cgAdminToggleUntil(){
@@ -5408,15 +5408,15 @@ function toggleSuspendCg(id){
     renderAdminCaregivers();renderAdminUsers();renderCare();
     toast(c.suspended?`${esc(c.name)} pozastavena.`:`${esc(c.name)} obnovena.`);};
   if(!c.suspended){
-    askConfirm({title:'Pozastavit pečovatelku?',icon:pauseSVG(),
+    askConfirm({title:'Pozastavit profil?',icon:pauseSVG(),
       message:`${esc(c.name)} se přestane zobrazovat rodinám, dokud ji znovu neobnovíte.`,
       confirmLabel:'Pozastavit',danger:true,onConfirm:doIt});
   }else doIt();
 }
 function removeCaregiver(id){
   const c=CAREGIVERS.find(x=>x.id===id);if(!c)return;
-  askConfirm({title:'Odebrat pečovatelku?',icon:trashSVG(),
-    message:`Opravdu chcete odebrat pečovatelku ${esc(c.name)}? Tato akce je nevratná.`,
+  askConfirm({title:'Odebrat pečující osobu?',icon:trashSVG(),
+    message:`Opravdu chcete odebrat pečující osobu ${esc(c.name)}? Tato akce je nevratná.`,
     confirmLabel:'Odebrat',danger:true,onConfirm:()=>{
       CAREGIVERS=CAREGIVERS.filter(x=>x.id!==id);
       if(c.email)cgStatusMap[c.email]='rejected';
@@ -5512,7 +5512,7 @@ function ensureFamilyAdminModal(){
         <div id="famAdminOrders"></div>
       </div>
       <div class="panel" style="padding:0;background:transparent;border:0;box-shadow:none;margin-bottom:18px">
-        <div class="panel-h" style="padding:0 0 10px"><b>Recenze od pečovatelek</b><span class="count" id="famAdminRevCount">0</span></div>
+        <div class="panel-h" style="padding:0 0 10px"><b>Recenze od pečujících</b><span class="count" id="famAdminRevCount">0</span></div>
         <div id="famAdminReviews"></div>
       </div>
       <div class="grid2">
@@ -5552,7 +5552,7 @@ function openFamilyAdmin(id){
   const famRevs=FAMILY_REVIEWS.filter(r=>String(r.familyEmail||'').toLowerCase()===String(u.email||'').toLowerCase());
   document.getElementById('famAdminRevCount').textContent=famRevs.length;
   document.getElementById('famAdminReviews').innerHTML=famRevs.length?famRevs.map(r=>`
-    <div class="rev"><div class="ava">${esc(initials(r.caregiverName||'?'))}</div><div><div class="rb">${esc(r.caregiverName||'Pečovatelka')} <span class="stars" style="font-size:12px">${starsRow(r.stars,12)}</span></div><div class="rt">${esc(r.text)}</div></div></div>`).join(''):'<div class="empty">Zatím žádné recenze.</div>';
+    <div class="rev"><div class="ava">${esc(initials(r.caregiverName||'?'))}</div><div><div class="rb">${esc(r.caregiverName||'Pečující')} <span class="stars" style="font-size:12px">${starsRow(r.stars,12)}</span></div><div class="rt">${esc(r.text)}</div></div></div>`).join(''):'<div class="empty">Zatím žádné recenze.</div>';
   const m=document.getElementById('famAdminModal');
   m.classList.add('open');m.scrollTop=0;document.body.style.overflow='hidden';
   loadAdminHistory('user',u.id,'famAdminHistory');
@@ -6059,8 +6059,8 @@ async function renderAdminStats(){
     {l:'Objednávky (6 měsíců)',v:s.totalOrders},
     {l:'Potvrzeno/dokončeno',v:s.confirmedOrders},
     {l:'Konverze poptávka→potvrzeno',v:s.conversionRate+' %'},
-    {l:'Odhad tržeb pečovatelek',v:Number(s.revenueEstimate||0).toLocaleString('cs-CZ')+' Kč'},
-    {l:'Aktivních pečovatelek',v:s.activeCaregiverCount},
+    {l:'Odhad tržeb pečujících',v:Number(s.revenueEstimate||0).toLocaleString('cs-CZ')+' Kč'},
+    {l:'Aktivních pečujících',v:s.activeCaregiverCount},
   ];
   if(cardsEl)cardsEl.innerHTML=cards.map(c=>`<div class="stat"><div class="stat-top"><span class="sl">${esc(c.l)}</span></div><div class="sv">${esc(String(c.v))}</div></div>`).join('');
   if(chartEl)mountStatsChart(chartEl,s.monthly||[]);
@@ -6169,7 +6169,7 @@ function renderAdminArticleFeedback(slug,isNew){
   const data=adminGuideFeedback[slug]||{yes:0,no:0,total:0,helpfulPercent:null,comments:[]};box.hidden=false;
   const stats=adminGuideStats[slug]||{views:0,ctaClicks:0};
   const percent=data.helpfulPercent==null?'—':data.helpfulPercent+' %';
-  box.innerHTML=`<div class="admin-feedback-head"><div><h3>Výkon a užitečnost článku <span class="admin-help" tabindex="0" data-help="Zobrazení se počítá jednou za relaci prohlížeče. Kliknutí ukazují použití tlačítka Najít pečovatelku. Hodnocení pochází z otázky pod článkem." aria-label="Nápověda ke statistikám článku">?</span></h3><p>Návštěvnost, hlavní akce a zpětná vazba čtenářů.</p></div><div class="admin-feedback-actions"><strong>${esc(percent)}</strong><button type="button" class="btn btn-ghost btn-sm" onclick="refreshAdminArticleFeedback(this)">Obnovit</button></div></div><div class="admin-feedback-stats"><span><b>${Number(stats.views)||0}</b>Zobrazení</span><span><b>${Number(stats.ctaClicks)||0}</b>Kliknutí na hledání</span><span><b>${Number(data.yes)||0}</b>Ano</span><span><b>${Number(data.no)||0}</b>Ne</span><span><b>${Number(data.total)||0}</b>Hodnocení celkem</span></div><div class="admin-feedback-comments">${data.comments&&data.comments.length?`<h4>Poslední komentáře</h4>${data.comments.map(item=>`<div><span class="${item.helpful?'yes':'no'}">${item.helpful?'Ano':'Ne'}</span><p>${esc(item.comment)}</p><time>${esc(new Date(item.createdAt).toLocaleString('cs-CZ',{dateStyle:'medium',timeStyle:'short'}))}</time></div>`).join('')}`:'<p class="empty">Zatím bez slovní zpětné vazby.</p>'}</div>`;
+  box.innerHTML=`<div class="admin-feedback-head"><div><h3>Výkon a užitečnost článku <span class="admin-help" tabindex="0" data-help="Zobrazení se počítá jednou za relaci prohlížeče. Kliknutí ukazují použití tlačítka Najít pečující. Hodnocení pochází z otázky pod článkem." aria-label="Nápověda ke statistikám článku">?</span></h3><p>Návštěvnost, hlavní akce a zpětná vazba čtenářů.</p></div><div class="admin-feedback-actions"><strong>${esc(percent)}</strong><button type="button" class="btn btn-ghost btn-sm" onclick="refreshAdminArticleFeedback(this)">Obnovit</button></div></div><div class="admin-feedback-stats"><span><b>${Number(stats.views)||0}</b>Zobrazení</span><span><b>${Number(stats.ctaClicks)||0}</b>Kliknutí na hledání</span><span><b>${Number(data.yes)||0}</b>Ano</span><span><b>${Number(data.no)||0}</b>Ne</span><span><b>${Number(data.total)||0}</b>Hodnocení celkem</span></div><div class="admin-feedback-comments">${data.comments&&data.comments.length?`<h4>Poslední komentáře</h4>${data.comments.map(item=>`<div><span class="${item.helpful?'yes':'no'}">${item.helpful?'Ano':'Ne'}</span><p>${esc(item.comment)}</p><time>${esc(new Date(item.createdAt).toLocaleString('cs-CZ',{dateStyle:'medium',timeStyle:'short'}))}</time></div>`).join('')}`:'<p class="empty">Zatím bez slovní zpětné vazby.</p>'}</div>`;
 }
 function renderAdminRelatedArticles(selectedSlugs,currentSlug){
   const list=document.getElementById('admArticleRelatedList');if(!list)return;const selected=new Set(Array.isArray(selectedSlugs)?selectedSlugs:[]),options=adminGuideArticles.filter(article=>article.slug!==currentSlug);
@@ -6243,7 +6243,7 @@ function syncAdminArticleScheduleInput(){const input=document.getElementById('ad
 function adminGuideArticleTemplateHtml(type='classic'){
   const imagePlaceholder=()=>'<div class="guide-image-placeholder" contenteditable="false" role="button" tabindex="0"><span class="guide-image-placeholder-icon" aria-hidden="true">+</span><span class="guide-image-placeholder-copy"><b>Vložit obrázek</b><span>Klikněte a vyberte JPG, PNG nebo WebP</span></span><span class="guide-image-placeholder-remove" role="button" tabindex="0" aria-label="Odstranit místo pro obrázek">×</span></div>';
   if(type==='alternating')return `<div class="guide-alternating-section"><div class="guide-alternating-copy"><h2>První část článku</h2><p>Uveďte první důležitou myšlenku nebo krok.</p><p>Doplňte další praktické informace pro čtenáře.</p></div>${imagePlaceholder()}</div><div class="guide-alternating-section"><div class="guide-alternating-copy"><h2>Druhá část článku</h2><p>Pokračujte navazujícím tématem nebo částí postupu.</p><p>Uveďte konkrétní příklad, doporučení nebo častou chybu.</p></div>${imagePlaceholder()}</div><div class="guide-alternating-section"><div class="guide-alternating-copy"><h2>Třetí část článku</h2><p>Popište poslední hlavní část článku.</p><p>Vysvětlete, co má čtenář udělat nebo zkontrolovat.</p></div>${imagePlaceholder()}</div><div class="guide-alternating-recommendation"><strong>Doporučení</strong><p>Doplňte krátkou praktickou radu nebo důležité sdělení.</p></div><div class="guide-alternating-conclusion"><h2>Závěr článku</h2><p>Na závěr shrňte nejdůležitější informace a doporučte čtenáři další krok.</p></div>`;
-  if(type==='steps')return `<div class="guide-steps"><div class="guide-step"><div class="guide-step-copy"><h2>První krok</h2><p>Popište, čím má čtenář začít a proč je tento krok důležitý.</p><p>Doplňte praktické podrobnosti nebo konkrétní příklad.</p></div>${imagePlaceholder()}</div><div class="guide-step"><div class="guide-step-copy"><h2>Druhý krok</h2><p>Vysvětlete další část postupu srozumitelně a jednoduše.</p><p>Upozorněte na častou chybu nebo důležitou podmínku.</p></div>${imagePlaceholder()}</div><div class="guide-steps-recommendation"><h3>Doporučení</h3><ul><li>Doplňte první věc, kterou je vhodné zkontrolovat.</li><li>Doplňte druhé praktické doporučení.</li><li>Doplňte třetí důležitý bod.</li></ul></div><div class="guide-step"><div class="guide-step-copy"><h2>Třetí krok</h2><p>Pokračujte další konkrétní činností nebo rozhodnutím.</p><p>Vysvětlete, podle čeho čtenář pozná správný výsledek.</p></div>${imagePlaceholder()}</div><div class="guide-step"><div class="guide-step-copy"><h2>Čtvrtý krok</h2><p>Dokončete postup a shrňte poslední potřebné úkony.</p><p>Doplňte, co má čtenář udělat po dokončení.</p></div>${imagePlaceholder()}</div></div><div class="guide-steps-conclusion"><h2>Závěr článku</h2><p>Stručně shrňte celý postup a doporučte čtenáři další krok.</p><p><a href="#search">Najít pečovatelku →</a></p></div>`;
+  if(type==='steps')return `<div class="guide-steps"><div class="guide-step"><div class="guide-step-copy"><h2>První krok</h2><p>Popište, čím má čtenář začít a proč je tento krok důležitý.</p><p>Doplňte praktické podrobnosti nebo konkrétní příklad.</p></div>${imagePlaceholder()}</div><div class="guide-step"><div class="guide-step-copy"><h2>Druhý krok</h2><p>Vysvětlete další část postupu srozumitelně a jednoduše.</p><p>Upozorněte na častou chybu nebo důležitou podmínku.</p></div>${imagePlaceholder()}</div><div class="guide-steps-recommendation"><h3>Doporučení</h3><ul><li>Doplňte první věc, kterou je vhodné zkontrolovat.</li><li>Doplňte druhé praktické doporučení.</li><li>Doplňte třetí důležitý bod.</li></ul></div><div class="guide-step"><div class="guide-step-copy"><h2>Třetí krok</h2><p>Pokračujte další konkrétní činností nebo rozhodnutím.</p><p>Vysvětlete, podle čeho čtenář pozná správný výsledek.</p></div>${imagePlaceholder()}</div><div class="guide-step"><div class="guide-step-copy"><h2>Čtvrtý krok</h2><p>Dokončete postup a shrňte poslední potřebné úkony.</p><p>Doplňte, co má čtenář udělat po dokončení.</p></div>${imagePlaceholder()}</div></div><div class="guide-steps-conclusion"><h2>Závěr článku</h2><p>Stručně shrňte celý postup a doporučte čtenáři další krok.</p><p><a href="#search">Najít pečující →</a></p></div>`;
   if(type==='practical')return `<p>Napište krátký úvod, který vysvětlí, komu průvodce pomůže a co si z něj čtenář odnese.</p><p>Doplňte nejdůležitější souvislosti před samotným postupem.</p><h2>Co je dobré zkontrolovat</h2><p>Uveďte praktické vysvětlení před kontrolním seznamem.</p><div class="guide-checklist"><label><input type="checkbox" disabled> První důležitý bod checklistu</label><label><input type="checkbox" disabled> Druhý důležitý bod checklistu</label><label><input type="checkbox" disabled> Třetí důležitý bod checklistu</label><label><input type="checkbox" disabled> Čtvrtý důležitý bod checklistu</label></div><div class="guide-practical-recommendation"><h3>Doporučení</h3><p>Sem napište krátkou odbornou nebo praktickou radu pro čtenáře.</p></div><h2>Další praktická část</h2><p>Rozveďte další část průvodce a doplňte konkrétní příklad.</p>${imagePlaceholder()}<div class="guide-practical-faq"><h2>Často kladené otázky</h2><details open><summary>První častá otázka</summary><p>Napište stručnou a srozumitelnou odpověď.</p></details><details open><summary>Druhá častá otázka</summary><p>Napište stručnou a srozumitelnou odpověď.</p></details><details open><summary>Třetí častá otázka</summary><p>Napište stručnou a srozumitelnou odpověď.</p></details><details open><summary>Čtvrtá častá otázka</summary><p>Napište stručnou a srozumitelnou odpověď.</p></details></div><div class="guide-practical-conclusion"><h2>Závěr článku</h2><p>Shrňte nejdůležitější poznatky průvodce a doporučte čtenáři další krok.</p></div>`;
   return `<p>Napište úvodní odstavec, který čtenáře seznámí s tématem článku.</p><p>Druhým odstavcem stručně vysvětlete, co se čtenář v článku dozví.</p><h2>První hlavní část</h2><p>Rozveďte první důležitou myšlenku nebo krok.</p><p>Doplňte praktické informace, které čtenáři pomohou postup správně použít.</p><blockquote>Doplňte důležitou citaci, doporučení nebo krátké shrnutí.</blockquote><h2>Druhá hlavní část</h2><p>Pokračujte dalším tématem nebo částí postupu.</p><p>Uveďte konkrétní příklad, doporučení nebo častou chybu.</p>${imagePlaceholder()}<h2>Závěr článku</h2><p>Na závěr stručně shrňte nejdůležitější informace a doporučte čtenáři další krok.</p>`;
 }
@@ -6689,7 +6689,7 @@ function renderAdminServices(){
         <b style="display:block;font-size:14px">${esc(s.name)}</b>
         ${s.desc?`<span style="display:block;font-size:12px;color:var(--muted)">${esc(s.desc)}</span>`:''}
       </div>
-      <span style="flex:0 0 auto;font-size:12px;color:var(--muted)">${n} pečovatelek</span>
+      <span style="flex:0 0 auto;font-size:12px;color:var(--muted)">${n} pečujících</span>
       <button type="button" class="svc-detail-btn" title="Zobrazit detail" aria-label="Zobrazit detail služby ${esc(s.name)}" onclick="openSvcDetail('${s.id}')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
       </button>
@@ -6721,8 +6721,8 @@ function deleteService(id){
   const n=caregiversForService(id).length;
   askConfirm({title:'Smazat službu?',icon:trashSVG(),
     message:n
-      ?`Službu „${esc(s.name)}" aktuálně nabízí ${n} pečovatelek — po smazání jim zmizí z profilu a rodiny podle ní přestanou moct filtrovat.`
-      :`Služba „${esc(s.name)}" zmizí z nabídky. Aktuálně ji nemá vybranou žádná pečovatelka.`,
+      ?`Službu „${esc(s.name)}" aktuálně nabízí ${n} pečujících — po smazání jim zmizí z profilu a rodiny podle ní přestanou moct filtrovat.`
+      :`Služba „${esc(s.name)}" zmizí z nabídky. Aktuálně ji nemá nikdo vybranou.`,
     confirmLabel:'Smazat',danger:true,onConfirm:()=>{
       saveServices(SERVICES.filter(x=>x.id!==id),'Služba byla smazána.');
     }});
@@ -6738,12 +6738,12 @@ function openSvcDetail(id){
   document.getElementById('svcDetailTitle').textContent=s.name;
   document.getElementById('svcDetailDesc').textContent=s.desc||'Bez popisu.';
   document.getElementById('svcDetailStats').innerHTML=`
-    <div class="svc-stat"><b>${list.length}</b><span>pečovatelek nabízí</span></div>
+    <div class="svc-stat"><b>${list.length}</b><span>pečujících nabízí</span></div>
     <div class="svc-stat"><b>${verifiedCount}</b><span>z toho ověřených</span></div>
     <div class="svc-stat"><b>${orderCount}</b><span>objednávek celkem</span></div>`;
   const listEl=document.getElementById('svcDetailList');
   listEl.innerHTML=list.length?list.map(c=>{
-    const badge=c.suspended?'<span class="badge off">Pozastavena</span>':(c.verified?'<span class="badge gold">'+checkSVG(11)+' Ověřená</span>':'<span class="badge wait">Neověřená</span>');
+    const badge=c.suspended?'<span class="badge off">Pozastaveno</span>':(c.verified?'<span class="badge gold">'+checkSVG(11)+' Ověřeno</span>':'<span class="badge wait">Neověřeno</span>');
     return `<button type="button" class="svc-cg-row" onclick="closeSvcDetail();openCgAdmin(${c.id})">
       ${avaHtml(c.init,c.photo)}
       <div class="svc-cg-info"><b>${esc(c.name)}</b><span>${esc(c.loc||'')}</span></div>
@@ -6921,7 +6921,7 @@ async function renderAdminPayments(){
   catch(e){if(banner)banner.innerHTML='';toast('Stav Stripe se nepodařilo načíst: '+(e.message||''),'declined');return;}
   if(!banner)return;
   if(!s.configured){
-    banner.innerHTML=`<div class="verify-banner wait"><span class="vb-ic" style="color:var(--gold-deep)">${warnSVG(26)}</span><div class="vb-t"><b>Stripe není nakonfigurovaný</b><span>Bez Secret Key nepůjde platit ani spravovat předplatné pečovatelek.</span></div></div>`;
+    banner.innerHTML=`<div class="verify-banner wait"><span class="vb-ic" style="color:var(--gold-deep)">${warnSVG(26)}</span><div class="vb-t"><b>Stripe není nakonfigurovaný</b><span>Bez Secret Key nepůjde platit ani spravovat předplatné pečujících.</span></div></div>`;
   }else{
     const modeLabel=s.mode==='live'?'ŽIVÝ provoz — skutečné platby':(s.mode==='test'?'Testovací režim (Sandbox) — žádné skutečné peníze':'Neznámý formát klíče');
     banner.innerHTML=`<div class="verify-banner ok"><span class="vb-ic">${checkCircleSVG(26)}</span><div class="vb-t"><b>Stripe nakonfigurován (${esc(s.secretKeyMasked)})</b><span>${esc(modeLabel)}${s.webhookConfigured?' · webhook nastaven':' · webhook NENÍ nastaven — platby se aktivují se zpožděním'}</span></div></div>`;
@@ -6933,7 +6933,7 @@ function findReportedReviewSnippet(rep){
   }
   if(rep.reviewType==='family_review'){
     const r=FAMILY_REVIEWS.find(x=>x.id===rep.targetId);
-    return r?{author:r.caregiverName||'Pečovatelka',stars:r.stars,text:r.text}:null;
+    return r?{author:r.caregiverName||'Pečující',stars:r.stars,text:r.text}:null;
   }
   for(const cid in cgReviews){const r=(cgReviews[cid]||[]).find(x=>x.id===rep.targetId);if(r)return{author:r.name,stars:r.stars,text:r.text};}
   const gr=(typeof generalReviews!=='undefined'?generalReviews:[]).find(x=>x.id===rep.targetId);
@@ -6941,7 +6941,7 @@ function findReportedReviewSnippet(rep){
 }
 function reportRowHTML(rep,{actionable}){
   const snip=findReportedReviewSnippet(rep);
-  const typeLabel=rep.reviewType==='message'?'Zpráva v chatu':(rep.reviewType==='family_review'?'Recenze na rodinu':'Recenze na pečovatelku');
+  const typeLabel=rep.reviewType==='message'?'Zpráva v chatu':(rep.reviewType==='family_review'?'Recenze na rodinu':'Recenze na pečující osobu');
   const deleteLabel=rep.reviewType==='message'?'Smazat zprávu':'Smazat recenzi';
   const statusLabel=rep.status==='resolved'?'<span class="status declined">Recenze smazána</span>':(rep.status==='dismissed'?'<span class="status done">Zamítnuto</span>':'');
   return `<div class="pcard" style="margin-bottom:14px">
@@ -6991,7 +6991,7 @@ async function renderAdminTrustSignals(){
     const signals=r.signals||[];
     if(cntEl)cntEl.textContent=signals.length;
     body.innerHTML=signals.length?signals.map(s=>{
-      const roleLabel=s.role==='caregiver'?'Pečovatelka':(s.role==='family'?'Rodina':(s.role||'—'));
+      const roleLabel=s.role==='caregiver'?'Pečující':(s.role==='family'?'Rodina':(s.role||'—'));
       const statusBadge=s.accountStatus==='suspended'?'<span class="badge off">Pozastaven</span>':'<span class="badge ok">Aktivní</span>';
       return `<tr>
         <td data-label=""><b>${esc(s.name||s.email)}</b><div style="font-size:12px;color:var(--muted)">${esc(s.email)} · ${esc(roleLabel)}</div></td>
@@ -7024,7 +7024,7 @@ function renderAdminInvoices(){
   document.getElementById('admInvBody').innerHTML=INVOICES.length?INVOICES.map(i=>`
     <tr>
       <td data-label="Číslo">${esc(i.number)}</td>
-      <td data-label="Pečovatelka">${esc(i.name||'—')}</td>
+      <td data-label="Pečující">${esc(i.name||'—')}</td>
       <td data-label="Tarif">${i.plan==='premium'?'PREMIUM':'START'}</td>
       <td data-label="Částka">${Number(i.amountCzk||0).toLocaleString('cs-CZ')} ${esc(i.currency||'CZK')}</td>
       <td data-label="Vystaveno">${fmtDate(i.issuedAt)}</td>
@@ -7041,7 +7041,7 @@ function saveStripeConfig(e){
   if(webhookSecret)body.webhookSecret=webhookSecret;
   apiSync(api('/admin/stripe-config',{method:'PUT',body}).then(r=>{
     toast(r&&r.clearedStaleIds
-      ?`Stripe klíče uloženy. Přepnuli jste režim, takže jsem u ${r.clearedStaleIds} pečovatelek smazal stará zákaznická ID z předchozího režimu (jinak by jim příští platba selhala).`
+      ?`Stripe klíče uloženy. Přepnuli jste režim, takže jsem u ${r.clearedStaleIds} pečujících smazal stará zákaznická ID z předchozího režimu (jinak by jim příští platba selhala).`
       :'Stripe klíče byly uloženy.','success');
     renderAdminPayments();
   }).catch(e2=>{
@@ -7093,8 +7093,8 @@ const AUDIT_ACTION_LABELS={
   'auth.change_email.confirm':'Potvrzení změny e-mailu',
   'admin.user.update':'Úprava uživatele',
   'admin.user.delete':'Odebrání uživatele',
-  'admin.caregiver.update':'Úprava pečovatelky',
-  'admin.caregiver.delete':'Odebrání pečovatelky',
+  'admin.caregiver.update':'Úprava pečující osoby',
+  'admin.caregiver.delete':'Odebrání pečující osoby',
   'admin.caregiver.requestPhone':'Výzva k doplnění telefonu',
   'admin.user.requestPhone':'Výzva k doplnění telefonu',
   'admin.verification.approve':'Schválení ověření',
@@ -7104,8 +7104,8 @@ const AUDIT_ACTION_LABELS={
   'admin.settings.update':'Změna nastavení'
 };
 const AUDIT_STATUS_LABELS={success:'Úspěch',failed:'Selhalo',pending:'Probíhá'};
-const AUDIT_ROLE_LABELS={admin:'Správce',caregiver:'Pečovatelka',family:'Rodina'};
-const AUDIT_TARGET_LABELS={user:'Uživatel',caregiver:'Pečovatelka',verification:'Ověření',setting:'Nastavení',broadcast:'Hromadná zpráva',order:'Objednávka','reset-token':'Token pro obnovu','email-change':'Změna e-mailu'};
+const AUDIT_ROLE_LABELS={admin:'Správce',caregiver:'Pečující',family:'Rodina'};
+const AUDIT_TARGET_LABELS={user:'Uživatel',caregiver:'Pečující',verification:'Ověření',setting:'Nastavení',broadcast:'Hromadná zpráva',order:'Objednávka','reset-token':'Token pro obnovu','email-change':'Změna e-mailu'};
 const AUDIT_META_KEYS={reason:'Důvod',userFound:'Uživatel nalezen',plan:'Tarif',status:'Stav',amount:'Částka',audience:'Příjemci',key:'Klíč'};
 const AUDIT_REASONS={invalid_credentials:'Nesprávné údaje',suspended:'Účet pozastaven',expired:'Platnost vypršela',used:'Již použito',invalid:'Neplatné',not_found:'Nenalezeno'};
 Object.assign(AUDIT_ACTION_LABELS,{
@@ -7121,7 +7121,7 @@ Object.assign(AUDIT_ACTION_LABELS,{
   'admin.order.update':'Úprava objednávky',
   'admin.order.delete':'Smazání objednávky',
   'admin.report.resolve':'Vyřízení nahlášení',
-  'admin.caregivers.notifyUpsell':'Nabídka tarifu pečovatelkám',
+  'admin.caregivers.notifyUpsell':'Nabídka tarifu pečujícím',
   'admin.stripe.configure':'Nastavení plateb (Stripe)',
   'admin.openai.configure':'Nastavení nápovědy (OpenAI)'
 });
@@ -7353,7 +7353,7 @@ function spToggleDays(){
   const hint=w?w.querySelector('.cga-hint'):null;
   if(inp)inp.disabled=!hasPlan;
   if(w)w.classList.toggle('is-disabled',!hasPlan);
-  if(hint)hint.textContent=!hasPlan?'Netýká se, pokud pečovatelky nedostávají žádný tarif':(prem?'0 = neomezeně':'Počet dní se uloží i pro START');
+  if(hint)hint.textContent=!hasPlan?'Netýká se, pokud pečující nedostávají žádný tarif':(prem?'0 = neomezeně':'Počet dní se uloží i pro START');
 }
 function saveSignupPlan(e){
   e.preventDefault();
@@ -7363,7 +7363,7 @@ function saveSignupPlan(e){
   if(!Number.isFinite(days)||days<0)days=0;days=Math.min(365,days);
   signupPlan={plan,days};
   apiSync(api('/settings/signupPlan',{method:'PUT',body:{value:signupPlan}}));
-  toast(plan==='premium'?(days>0?`Nové pečovatelky dostanou PREMIUM na ${days} dní.`:'Nové pečovatelky dostanou PREMIUM (neomezeně).'):(plan==='start'?'Nové pečovatelky dostanou tarif START.':'Nové pečovatelky nedostanou žádný tarif automaticky.'),'success');
+  toast(plan==='premium'?(days>0?`Noví pečující dostanou PREMIUM na ${days} dní.`:'Noví pečující dostanou PREMIUM (neomezeně).'):(plan==='start'?'Noví pečující dostanou tarif START.':'Noví pečující nedostanou žádný tarif automaticky.'),'success');
   return false;
 }
 function saveAdminPlans(e){
@@ -7465,7 +7465,7 @@ function saveAdminContact(e){
 /* ---- ADMIN: hromadné zprávy ---- */
 function audienceLabel(b){
   if(b.audience==='all')return 'Všem';
-  if(b.audience==='caregivers')return 'Všem pečovatelkám';
+  if(b.audience==='caregivers')return 'Všem pečujícím';
   if(b.audience==='families')return 'Všem rodinám';
   return `Vybraným (${(b.emails||[]).length})`;
 }
@@ -7473,7 +7473,7 @@ function renderBcRecipients(){
   const wrap=document.getElementById('bcRecipients');
   const aud=document.getElementById('bcAudience').value;
   if(aud!=='specific'){wrap.innerHTML='';return;}
-  const cgs=CAREGIVERS.filter(c=>c.email).map(c=>({email:c.email,name:c.name,role:'Pečovatelka'}));
+  const cgs=CAREGIVERS.filter(c=>c.email).map(c=>({email:c.email,name:c.name,role:'Pečující'}));
   const fams=USERS.filter(u=>u.email&&u.role==='family').map(u=>({email:u.email,name:u.name,role:'Rodina'}));
   const all=[...cgs,...fams];
   wrap.innerHTML=`<div style="max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px">
@@ -7516,7 +7516,7 @@ function sendBroadcast(e){
     }
   }));
   renderAdminBroadcast();
-  const n=aud==='specific'?emails.length:(aud==='caregivers'?'pečovatelkám':(aud==='families'?'rodinám':'všem'));
+  const n=aud==='specific'?emails.length:(aud==='caregivers'?'pečujícím':(aud==='families'?'rodinám':'všem'));
   toast(`Zpráva odeslána ${aud==='specific'?n+' příjemcům':n}.`);
   return false;
 }
@@ -8249,7 +8249,7 @@ let curOrder=null;
 function openFamilyOrder(oid){
   const o=ORDERS.find(x=>x.oid===oid);if(!o)return;const c=cg(o.cid);
   curOrder={oid:o.oid,cid:o.cid,familyEmail:o.familyEmail,viewer:'family',shared:!!o.shared,title:sNames(o.service),status:o.status,rated:!!o.rated,
-    cpName:c.name,cpInit:c.init,cpPhoto:c.photo||o.cgPhoto||null,cpRole:'Pečovatelka',cpChatRole:'caregiver',
+    cpName:c.name,cpInit:c.init,cpPhoto:c.photo||o.cgPhoto||null,cpRole:'Pečující',cpChatRole:'caregiver',
     dateLabel:fmtDate(o.date),timeLabel:timeRange(o.time,o.hours),hours:o.hours,price:orderPrice(o),
     rate:c.rate,km:o.km||0,transport:(c.kmPrice&&o.km)?c.kmPrice*o.km:0,addr:o.addr,note:o.note,
     back:'bookings',backLabel:'Zpět na objednávky'};
@@ -8329,7 +8329,7 @@ function cancelOrder(oid){
 /* rodina potvrdí, že péče proběhla → jde ohodnotit pečovatelku */
 function markOrderDone(oid){
   askConfirm({title:'Označit jako dokončené?',icon:checkCircleSVG(),
-    message:'Potvrďte, že péče proběhla. Poté budete moct pečovatelku ohodnotit.',
+    message:'Potvrďte, že péče proběhla. Poté budete moct pečující osobu ohodnotit.',
     confirmLabel:'Dokončit',onConfirm:()=>{
       const o=ORDERS.find(x=>x.oid===oid);if(o)o.status='done';
       apiSync(api('/orders/'+oid,{method:'PATCH',body:{status:'done'}}));
@@ -8342,7 +8342,7 @@ function careNotesHtml(o){
   const rows=CARE_NOTES.filter(n=>Number(n.oid)===Number(o.oid)).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
   const membership=(FAMILY_CARE_TEAM.memberships||[]).find(m=>String(m.ownerEmail).toLowerCase()===String(o.familyEmail||'').toLowerCase());
   const canWrite=['confirmed','done'].includes(o.status)&&(o.viewer==='caregiver'||!o.shared||(membership&&membership.role==='editor'));
-  return `<section class="care-notes"><div class="care-notes-head"><div><h3>Záznam průběhu péče</h3><p>Krátké provozní informace pro pečovatelku a zapojené členy rodiny. Neuvádějte citlivé diagnózy.</p></div><span>${rows.length}</span></div><div class="care-notes-list">${rows.length?rows.map(n=>`<article><div><b>${esc(n.authorName)}</b><time>${new Date(n.createdAt).toLocaleString('cs-CZ')}</time></div><p>${esc(n.text)}</p></article>`).join(''):'<div class="empty">Zatím zde není žádný záznam.</div>'}</div>${canWrite?`<form class="care-note-form" onsubmit="return submitCareNote(event,${o.oid})"><textarea class="inp" id="careNoteText" maxlength="1000" placeholder="Např. péče proběhla podle domluvy, další návštěva…" required></textarea><button class="btn btn-gold" type="submit">Přidat záznam</button></form>`:''}</section>`;
+  return `<section class="care-notes"><div class="care-notes-head"><div><h3>Záznam průběhu péče</h3><p>Krátké provozní informace pro pečující osobu a zapojené členy rodiny. Neuvádějte citlivé diagnózy.</p></div><span>${rows.length}</span></div><div class="care-notes-list">${rows.length?rows.map(n=>`<article><div><b>${esc(n.authorName)}</b><time>${new Date(n.createdAt).toLocaleString('cs-CZ')}</time></div><p>${esc(n.text)}</p></article>`).join(''):'<div class="empty">Zatím zde není žádný záznam.</div>'}</div>${canWrite?`<form class="care-note-form" onsubmit="return submitCareNote(event,${o.oid})"><textarea class="inp" id="careNoteText" maxlength="1000" placeholder="Např. péče proběhla podle domluvy, další návštěva…" required></textarea><button class="btn btn-gold" type="submit">Přidat záznam</button></form>`:''}</section>`;
 }
 function submitCareNote(event,oid){
   event.preventDefault();const el=document.getElementById('careNoteText'),text=(el&&el.value||'').trim();
@@ -8356,8 +8356,8 @@ function visitManagementHtml(o){
   if(!o.oid)return'';const op=careOp(o.oid),plan=carePlanForOrder(o),pin=CARE_VISIT_PINS[o.oid],visitActive=['confirmed','done'].includes(o.status);
   const membership=(FAMILY_CARE_TEAM.memberships||[]).find(m=>String(m.ownerEmail).toLowerCase()===String(o.familyEmail||'').toLowerCase()),canEdit=o.viewer==='caregiver'||!o.shared||(membership&&membership.role==='editor');
   const tasks=(op.checklist&&op.checklist.length)?op.checklist:(plan.checklist||[]).map((text,i)=>({id:i+1,text,done:false})),atts=op.attachments||[];
-  const checkControls=!visitActive?'':(o.viewer==='caregiver'?`<div class="visit-pin-entry"><input class="inp" id="visitPin${o.oid}" inputmode="numeric" maxlength="4" placeholder="4místný PIN"><button class="btn btn-gold" onclick="visitCheck(${o.oid},'${op.checkInAt?'check-out':'check-in'}')" ${op.checkOutAt?'disabled':''}>${op.checkOutAt?'Návštěva ukončena':(op.checkInAt?'Potvrdit odchod':'Potvrdit příchod')}</button></div>`:(!o.shared?`<button class="btn btn-ghost btn-sm" onclick="generateVisitPin(${o.oid})">${op.pinCreatedAt?'Vygenerovat nový PIN':'Vytvořit PIN návštěvy'}</button>${pin?`<div class="visit-pin-code"><span>PIN pro pečovatelku</span><b>${pin}</b></div>`:''}`:''));
-  return `<section class="visit-management"><div class="care-notes-head"><div><h3>Průběh návštěvy</h3><p>PIN potvrzuje skutečný příchod a odchod. Checklist sdílí rodina s pečovatelkou.</p></div></div><div class="visit-status"><span class="${op.checkInAt?'done':''}">Příchod <b>${op.checkInAt?new Date(op.checkInAt).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}):'čeká'}</b></span><span class="${op.checkOutAt?'done':''}">Odchod <b>${op.checkOutAt?new Date(op.checkOutAt).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}):'čeká'}</b></span></div>${checkControls}${visitMedsHtml(o,op,plan,visitActive)}<div class="visit-checklist"><h4>Kontrolní seznam</h4>${tasks.length?tasks.map(t=>`<label><input type="checkbox" ${t.done?'checked':''} ${canEdit?'':'disabled'} onchange="toggleVisitTask(${o.oid},${t.id})"><span>${esc(t.text)}${t.doneBy?`<small>Splnil(a): ${esc(t.doneBy)}</small>`:''}</span></label>`).join(''):'<div class="empty">Zatím žádné úkoly.</div>'}${canEdit?`<form onsubmit="return addVisitTask(event,${o.oid})"><input class="inp" id="visitTask${o.oid}" maxlength="180" placeholder="Přidat úkol návštěvy"><button class="btn btn-ghost btn-sm">Přidat</button></form>`:''}</div><div class="visit-attachments"><h4>Přílohy k objednávce</h4>${atts.length?atts.map(a=>`<a href="${a.url}" target="_blank" rel="noopener">${esc(a.name)} <small>${esc(a.authorName||'')}</small></a>`).join(''):'<div class="empty">Zatím žádné přílohy.</div>'}${canEdit?`<button class="btn btn-ghost btn-sm" onclick="document.getElementById('visitFile${o.oid}').click()">Vložit přílohu</button><input id="visitFile${o.oid}" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden onchange="uploadVisitAttachment(this,${o.oid})">`:''}</div>${plan.emergencyName?`<div class="care-emergency"><b>Nouzový kontakt</b><span>${esc(plan.emergencyName)}${plan.emergencyRelation?' · '+esc(plan.emergencyRelation):''}</span><a href="tel:${esc(plan.emergencyPhone||'')}">${esc(plan.emergencyPhone||'')}</a></div>`:''}</section>`;
+  const checkControls=!visitActive?'':(o.viewer==='caregiver'?`<div class="visit-pin-entry"><input class="inp" id="visitPin${o.oid}" inputmode="numeric" maxlength="4" placeholder="4místný PIN"><button class="btn btn-gold" onclick="visitCheck(${o.oid},'${op.checkInAt?'check-out':'check-in'}')" ${op.checkOutAt?'disabled':''}>${op.checkOutAt?'Návštěva ukončena':(op.checkInAt?'Potvrdit odchod':'Potvrdit příchod')}</button></div>`:(!o.shared?`<button class="btn btn-ghost btn-sm" onclick="generateVisitPin(${o.oid})">${op.pinCreatedAt?'Vygenerovat nový PIN':'Vytvořit PIN návštěvy'}</button>${pin?`<div class="visit-pin-code"><span>PIN pro pečující osobu</span><b>${pin}</b></div>`:''}`:''));
+  return `<section class="visit-management"><div class="care-notes-head"><div><h3>Průběh návštěvy</h3><p>PIN potvrzuje skutečný příchod a odchod. Checklist sdílí rodina s pečující osobou.</p></div></div><div class="visit-status"><span class="${op.checkInAt?'done':''}">Příchod <b>${op.checkInAt?new Date(op.checkInAt).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}):'čeká'}</b></span><span class="${op.checkOutAt?'done':''}">Odchod <b>${op.checkOutAt?new Date(op.checkOutAt).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}):'čeká'}</b></span></div>${checkControls}${visitMedsHtml(o,op,plan,visitActive)}<div class="visit-checklist"><h4>Kontrolní seznam</h4>${tasks.length?tasks.map(t=>`<label><input type="checkbox" ${t.done?'checked':''} ${canEdit?'':'disabled'} onchange="toggleVisitTask(${o.oid},${t.id})"><span>${esc(t.text)}${t.doneBy?`<small>Splnil(a): ${esc(t.doneBy)}</small>`:''}</span></label>`).join(''):'<div class="empty">Zatím žádné úkoly.</div>'}${canEdit?`<form onsubmit="return addVisitTask(event,${o.oid})"><input class="inp" id="visitTask${o.oid}" maxlength="180" placeholder="Přidat úkol návštěvy"><button class="btn btn-ghost btn-sm">Přidat</button></form>`:''}</div><div class="visit-attachments"><h4>Přílohy k objednávce</h4>${atts.length?atts.map(a=>`<a href="${a.url}" target="_blank" rel="noopener">${esc(a.name)} <small>${esc(a.authorName||'')}</small></a>`).join(''):'<div class="empty">Zatím žádné přílohy.</div>'}${canEdit?`<button class="btn btn-ghost btn-sm" onclick="document.getElementById('visitFile${o.oid}').click()">Vložit přílohu</button><input id="visitFile${o.oid}" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden onchange="uploadVisitAttachment(this,${o.oid})">`:''}</div>${plan.emergencyName?`<div class="care-emergency"><b>Nouzový kontakt</b><span>${esc(plan.emergencyName)}${plan.emergencyRelation?' · '+esc(plan.emergencyRelation):''}</span><a href="tel:${esc(plan.emergencyPhone||'')}">${esc(plan.emergencyPhone||'')}</a></div>`:''}</section>`;
 }
 /* léky z plánu péče, které připadají na čas návštěvy (od začátku do konce) */
 function orderTimeOf(o){const x=ORDERS.find(y=>Number(y.oid)===Number(o.oid))||CG_SCHEDULE.find(y=>Number(y.oid)===Number(o.oid))||{};return {time:x.time||'',hours:Number(x.hours||o.hours||0)};}
@@ -8376,11 +8376,11 @@ function visitMedsHtml(o,op,plan,visitActive){
     const by=log?`<small>${esc(log.by||'')} · ${new Date(log.at).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})}</small>`:'';
     const btns=isCg&&visitActive?`<span class="vm-btns"><button type="button" class="btn btn-gold btn-sm" onclick="markVisitMed(${o.oid},${d.med.id},'${d.time}','given')">Podáno</button><button type="button" class="btn btn-ghost btn-sm" onclick="markVisitMed(${o.oid},${d.med.id},'${d.time}','refused')">Odmítl(a)</button></span>`:'';
     return `<div class="vm-row"><span class="vm-time">${esc(d.time)}</span><span class="vm-name"><b>${esc(d.med.name)}</b>${d.med.dose?` · ${esc(d.med.dose)}`:''}${d.med.note?`<small>${esc(d.med.note)}</small>`:''}</span>${st}${by}${btns}</div>`;
-  }).join('')}${!isCg?'<p class="vm-help">Když senior lék odmítne nebo pečovatelka odejde bez potvrzení, dostanete upozornění.</p>':''}</div>`;
+  }).join('')}${!isCg?'<p class="vm-help">Když senior lék odmítne nebo pečující odejde bez potvrzení, dostanete upozornění.</p>':''}</div>`;
 }
 function markVisitMed(oid,medId,time,status){apiSync(api('/orders/'+oid+'/care-ops',{method:'POST',body:{action:'med',medId,time,status}}).then(r=>{syncCareOp(r);toast(status==='given'?'Podání léku zaznamenáno.':'Zaznamenáno: lék odmítnut. Rodina dostala upozornění.',status==='given'?'success':null);}));}
 function syncCareOp(r){if(!r||!r.operation)return;const i=ORDER_CARE_OPS.findIndex(x=>Number(x.oid)===Number(r.operation.oid));if(i>=0)ORDER_CARE_OPS[i]=r.operation;else ORDER_CARE_OPS.push(r.operation);if(curOrder)renderOrderDetail();}
-function generateVisitPin(oid){apiSync(api('/orders/'+oid+'/care-ops',{method:'POST',body:{action:'generate-pin'}}).then(r=>{CARE_VISIT_PINS[oid]=r.generatedPin;syncCareOp(r);toast('PIN návštěvy byl vytvořen. Sdělte ho pečovatelce při příchodu.','success');}));}
+function generateVisitPin(oid){apiSync(api('/orders/'+oid+'/care-ops',{method:'POST',body:{action:'generate-pin'}}).then(r=>{CARE_VISIT_PINS[oid]=r.generatedPin;syncCareOp(r);toast('PIN návštěvy byl vytvořen. Sdělte ho pečující osobě při příchodu.','success');}));}
 function visitCheck(oid,action){const pin=(document.getElementById('visitPin'+oid)||{}).value||'';apiSync(api('/orders/'+oid+'/care-ops',{method:'POST',body:{action,pin}}).then(r=>{syncCareOp(r);toast(action==='check-in'?'Příchod byl potvrzen.':'Odchod byl potvrzen.','success');}));}
 function addVisitTask(event,oid){event.preventDefault();const el=document.getElementById('visitTask'+oid),text=(el.value||'').trim();if(!text)return false;apiSync(api('/orders/'+oid+'/care-ops',{method:'POST',body:{action:'add-task',text}}).then(r=>{syncCareOp(r);toast('Úkol byl přidán.','success');}));return false;}
 function toggleVisitTask(oid,taskId){apiSync(api('/orders/'+oid+'/care-ops',{method:'POST',body:{action:'toggle-task',taskId}}).then(syncCareOp));}
@@ -8407,7 +8407,7 @@ function renderCgJournalNotice(){
 function renderFamJournalPreview(){
   const el=document.getElementById('famJournalPreview');if(!el)return;
   const last=CARE_JOURNAL.map(e=>({e,o:ORDERS.find(o=>Number(o.oid)===Number(e.oid))})).filter(x=>x.o).sort((a,b)=>String(b.o.date+(b.o.time||'')).localeCompare(String(a.o.date+(a.o.time||''))))[0];
-  if(!last){el.innerHTML='<div class="empty">Po první návštěvě sem pečovatelka zapíše, jak se váš blízký měl.</div>';return;}
+  if(!last){el.innerHTML='<div class="empty">Po první návštěvě sem pečující zapíše, jak se váš blízký měl.</div>';return;}
   const {e,o}=last,m=CJ_MOODS[e.mood]||CJ_MOODS.ok,acts=(e.activities||[]).slice(0,3).map(a=>CJ_ACTIVITIES[a]||a).join(', ');
   el.innerHTML=`<div class="order cj-preview" role="button" tabindex="0" onclick="go('care-journal')" onkeydown="if(event.key==='Enter')go('care-journal')"><span class="cj-mood">${m.icon}</span><div class="od"><b>${fmtDate(o.date)} · ${m.label}</b><div class="det">${esc(e.authorName||'')}${acts?' · '+esc(acts):''}${e.meds==='missed'?' · <span class="cj-meds-missed">léky nepodány</span>':''}</div>${e.message?`<div class="det cj-preview-msg">${esc(e.message.length>140?e.message.slice(0,140)+'…':e.message)}</div>`:''}</div></div>`;
 }
@@ -8423,7 +8423,7 @@ function cjRadioGroup(name,opts,val){return `<div class="cj-seg" role="radiogrou
 function careJournalHtml(o){
   if(!o.oid||!['confirmed','done'].includes(o.status))return'';
   const e=careJournalFor(o.oid),isCg=o.viewer==='caregiver';
-  if(!e&&!isCg)return `<section class="care-journal"><div class="care-notes-head"><div><h3>Zápis z návštěvy</h3><p>Po návštěvě sem pečovatelka zapíše, jak se senior měl, co jedl a co spolu dělali.</p></div></div><div class="empty">Zápis zatím nebyl vyplněn.</div></section><div class="pdiv"></div>`;
+  if(!e&&!isCg)return `<section class="care-journal"><div class="care-notes-head"><div><h3>Zápis z návštěvy</h3><p>Po návštěvě sem pečující zapíše, jak se senior měl, co jedl a co spolu dělali.</p></div></div><div class="empty">Zápis zatím nebyl vyplněn.</div></section><div class="pdiv"></div>`;
   const form=isCg?`<details class="cj-form-wrap" ${e?'':'open'}><summary class="btn btn-ghost btn-sm">${e?'Upravit zápis':'Vyplnit zápis z návštěvy'}</summary>
     <form class="cj-form" onsubmit="return submitCareJournal(event,${o.oid})">
       <label class="cj-label">Jak se senior cítil? *</label>
@@ -8440,7 +8440,7 @@ function careJournalHtml(o){
       <small class="cj-hint">Fotku pořizujte jen se souhlasem seniora a bez citlivých detailů.</small>
       <div><button class="btn btn-gold" type="submit" id="cjSubmit">${e?'Uložit změny':'Uložit zápis'}</button></div>
     </form></details>`:'';
-  return `<section class="care-journal"><div class="care-notes-head"><div><h3>Zápis z návštěvy</h3><p>${isCg?'Krátký zápis uvidí rodina i přizvaní členové sdílené péče. Rodina dostane upozornění.':'Zápis vyplnila pečovatelka po návštěvě.'}</p></div></div>${e?`<div class="cj-entry">${cjEntrySummaryHtml(e)}</div>`:''}${form}</section><div class="pdiv"></div>`;
+  return `<section class="care-journal"><div class="care-notes-head"><div><h3>Zápis z návštěvy</h3><p>${isCg?'Krátký zápis uvidí rodina i přizvaní členové sdílené péče. Rodina dostane upozornění.':'Zápis vyplnila pečující osoba po návštěvě.'}</p></div></div>${e?`<div class="cj-entry">${cjEntrySummaryHtml(e)}</div>`:''}${form}</section><div class="pdiv"></div>`;
 }
 /* fotku zmenšíme v prohlížeči (max 1600 px, JPEG) — šetří data i místo v databázi */
 function cjPickPhoto(input){
@@ -8476,9 +8476,9 @@ function renderCareJournal(){
     const missed=shown.filter(x=>x.e.meds==='missed').length,strip=shown.slice(0,30).reverse().map(x=>`<span class="cj-mood-dot cj-mood-${x.e.mood}" title="${fmtDate(x.o.date)} · ${CJ_MOODS[x.e.mood].label}">${CJ_MOODS[x.e.mood].icon}</span>`).join('');
     sumEl.innerHTML=shown.length?`<div class="care-month-summary"><div><span>Zápisů</span><b>${shown.length}</b></div><div><span>${CJ_MOODS.good.icon} Dobrá nálada</span><b>${cnt.good}</b></div><div><span>${CJ_MOODS.bad.icon} Horší nálada</span><b>${cnt.bad}</b></div><div><span>Nepodané léky</span><b>${missed}</b></div></div>${strip?`<div class="cj-mood-strip" aria-label="Nálada v čase (od nejstarší)">${strip}</div>`:''}`:'';
   }
-  root.innerHTML=shown.length?shown.map(({e,o})=>{const c=cg(o.cid)||{};return `<article class="cj-card"><div class="cj-card-meta"><div><b>${fmtDate(o.date)}</b><span>${esc(sNames(o.service))} · ${esc(c.name||e.authorName||'')}</span></div><button class="btn btn-ghost btn-sm" onclick="openFamilyOrder(${o.oid})">Detail návštěvy</button></div>${cjEntrySummaryHtml(e)}</article>`;}).join(''):`<div class="empty">${rows.length?'V tomto měsíci není žádný zápis.':'Zatím tu nejsou žádné zápisy. Pečovatelka je vyplní po každé návštěvě a vy dostanete upozornění.'}</div>`;
+  root.innerHTML=shown.length?shown.map(({e,o})=>{const c=cg(o.cid)||{};return `<article class="cj-card"><div class="cj-card-meta"><div><b>${fmtDate(o.date)}</b><span>${esc(sNames(o.service))} · ${esc(c.name||e.authorName||'')}</span></div><button class="btn btn-ghost btn-sm" onclick="openFamilyOrder(${o.oid})">Detail návštěvy</button></div>${cjEntrySummaryHtml(e)}</article>`;}).join(''):`<div class="empty">${rows.length?'V tomto měsíci není žádný zápis.':'Zatím tu nejsou žádné zápisy. Pečující je vyplní po každé návštěvě a vy dostanete upozornění.'}</div>`;
 }
-async function findReplacement(oid){const o=ORDERS.find(x=>x.oid===oid);if(!o)return;activeFilter=String(o.service||'').split(',')[0]||'';CARE_MATCH_SCORES={};CAREGIVERS.filter(c=>c.id!==o.cid&&c.verified&&!c.suspended&&hasPerm(c,'publishServices')).forEach(c=>{let score=55+(c.services.includes(activeFilter)?25:0)+Math.round(c.rating*3);CARE_MATCH_SCORES[c.id]=Math.min(99,score);});go('search');renderFilters();const on=document.getElementById('availFilterOn');if(on){on.checked=true;document.getElementById('availFilterRow').hidden=false;document.getElementById('availDate').value=o.date;document.getElementById('availTime').value=o.time;document.getElementById('availHours').value=String(o.hours);await applyAvailabilityFilter();}else renderCare();toast('Zobrazujeme dostupné náhradní pečovatelky pro původní termín.','success');}
+async function findReplacement(oid){const o=ORDERS.find(x=>x.oid===oid);if(!o)return;activeFilter=String(o.service||'').split(',')[0]||'';CARE_MATCH_SCORES={};CAREGIVERS.filter(c=>c.id!==o.cid&&c.verified&&!c.suspended&&hasPerm(c,'publishServices')).forEach(c=>{let score=55+(c.services.includes(activeFilter)?25:0)+Math.round(c.rating*3);CARE_MATCH_SCORES[c.id]=Math.min(99,score);});go('search');renderFilters();const on=document.getElementById('availFilterOn');if(on){on.checked=true;document.getElementById('availFilterRow').hidden=false;document.getElementById('availDate').value=o.date;document.getElementById('availTime').value=o.time;document.getElementById('availHours').value=String(o.hours);await applyAvailabilityFilter();}else renderCare();toast('Zobrazujeme dostupné náhradní pečující pro původní termín.','success');}
 function renderOrderDetail(){
   const o=curOrder;if(!o)return;
   document.getElementById('odBack').setAttribute('onclick',`go('${o.back}')`);
@@ -8488,7 +8488,7 @@ function renderOrderDetail(){
   const doneCount={pending:1,confirmed:2,done:4,declined:1,cancelled:1}[o.status];
   const steps=[
     {b:'Objednávka vytvořena',s:'Odesláno'},
-    {b:'Potvrzeno pečovatelkou',s:o.cpName},
+    {b:'Potvrzeno pečující osobou',s:o.cpName},
     {b:'Probíhá péče',s:o.dateLabel},
     {b:'Dokončeno',s:'Připraveno k hodnocení'}
   ];
@@ -8521,7 +8521,7 @@ function renderOrderDetail(){
       :`<button class="btn btn-navy btn-block" style="margin-top:10px" onclick="openRating(${o.cid},${o.oid})">Ohodnotit péči</button>`)
       +`<button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="rebookOrder(${o.oid},false)">Objednat znovu</button><button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="rebookOrder(${o.oid},true)">Nastavit pravidelnou péči</button>`;
   }else if(declined){
-    action=`<button class="btn btn-gold btn-block" style="margin-top:10px" onclick="findReplacement(${o.oid})">Najít náhradní pečovatelku</button><button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="rebookOrder(${o.oid},false)">Objednat znovu</button>`;
+    action=`<button class="btn btn-gold btn-block" style="margin-top:10px" onclick="findReplacement(${o.oid})">Najít náhradu</button><button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="rebookOrder(${o.oid},false)">Objednat znovu</button>`;
   }else if(o.status==='confirmed'){
     action=`<button class="btn btn-navy btn-block" style="margin-top:10px" onclick="markOrderDone(${o.oid})">Označit jako dokončené</button>
       <button class="btn btn-ghost btn-block" style="margin-top:10px" onclick="cancelOrder(${o.oid})">Zrušit objednávku</button>`;
@@ -9266,7 +9266,7 @@ async function acceptTermMessage(mid){
     const r=await api('/conversations/'+c.id+'/messages/'+mid+'/term/accept',{method:'POST'});
     const m=c.msgs.find(x=>x.id===mid);if(m)m.term=r.term;
     renderChat();
-    toast(r.immediatelyConfirmed?'Termín potvrzen a přidán do kalendáře.':'Objednávka založena, čeká na potvrzení pečovatelky.','success');
+    toast(r.immediatelyConfirmed?'Termín potvrzen a přidán do kalendáře.':'Objednávka založena, čeká na potvrzení pečující osoby.','success');
     await bootstrap();updateAuthUI();renderCare();
   }catch(e){toast(e.message||'Přijetí termínu se nepodařilo.','declined');}
 }
@@ -9726,7 +9726,7 @@ function dismissPushPrompt(){try{localStorage.setItem(PUSH_PROMPT_KEY,'1');}catc
 function renderPushPrompts(){
   const show=auth.loggedIn&&auth.role!=='admin'&&pushSupported()&&Notification.permission==='default'&&!pushPromptDismissed();
   document.querySelectorAll('.push-prompt-slot').forEach(el=>{
-    const msg=auth.role==='caregiver'?'Nové poptávky a zprávy od rodin uvidíte hned, i když web nemáte otevřený.':'Dozvíte se hned, když pečovatelka dorazí, napíše nebo vyplní zápis z návštěvy.';
+    const msg=auth.role==='caregiver'?'Nové poptávky a zprávy od rodin uvidíte hned, i když web nemáte otevřený.':'Dozvíte se hned, když pečující dorazí, napíše nebo vyplní zápis z návštěvy.';
     el.innerHTML=show?`<div class="verify-banner ok push-prompt"><span class="vb-ic" aria-hidden="true" style="color:var(--gold)">${bellSVG(26)}</span><div class="vb-t"><b>Zapněte si upozornění</b><span>${msg}</span></div><div class="push-prompt-actions"><button class="btn btn-sm btn-gold" onclick="enablePush()">Zapnout</button><button class="btn btn-sm btn-ghost" onclick="dismissPushPrompt()">Teď ne</button></div></div>`:'';
   });
 }
@@ -10219,7 +10219,7 @@ let helpChatOpen=false;
 let helpChatMessages=[];
 let helpChatBusy=false;
 let helpChatHistoryLoadedFor=undefined; // e-mail, pro který je historie natažená (undefined = ještě nikdy)
-const HELP_CHAT_GREETING={role:'assistant',content:'Ahoj! Jsem asistent ZENVORIA. Zeptejte se mě na cokoli o tom, jak appka funguje — registrace, ověření, tarify, objednávání péče, nebo třeba na konkrétní pečovatelky a jejich ceny…'};
+const HELP_CHAT_GREETING={role:'assistant',content:'Ahoj! Jsem asistent ZENVORIA. Zeptejte se mě na cokoli o tom, jak appka funguje — registrace, ověření, tarify, objednávání péče, nebo třeba na konkrétní pečující a jejich ceny…'};
 function renderHelpChatButton(){
   const wrap=document.getElementById('helpChatWidget');
   if(wrap)wrap.hidden=!helpChatConfigured;

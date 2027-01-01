@@ -20,18 +20,18 @@ const post = (t, body) => fetch(DB + t, { method: 'POST', headers: { 'Content-Ty
   for (let i = 0; i < 450; i++) { try { if ((await fetch(BASE + '/api/health')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
   try {
     let r = await fetch(BASE + '/pecovatelky/brno'); let h = await r.text();
-    assert.equal(r.status, 200); assert.match(h, /<h1>Pečovatelky Brno<\/h1>/); assert.match(h, /Eva Malá/); assert.match(h, /Olga Krátká/); assert.ok(!h.includes('Jana Novotná</'), 'Jana nemá být v seznamu Brna');
-    assert.match(h, /<title>Pečovatelka Brno — ověřená péče o seniory \| ZENVORIA<\/title>/); assert.match(h, /rel="canonical" href="[^"]*\/pecovatelky\/brno"/);
+    assert.equal(r.status, 200); assert.match(h, /<h1>Pečovatelky a pečovatelé Brno<\/h1>/); assert.match(h, /Eva Malá/); assert.match(h, /Olga Krátká/); assert.ok(!h.includes('Jana Novotná</'), 'Jana nemá být v seznamu Brna');
+    assert.match(h, /<title>Pečovatelky a pečovatelé Brno — ověřená péče o seniory \| ZENVORIA<\/title>/); assert.match(h, /rel="canonical" href="[^"]*\/pecovatelky\/brno"/);
     console.log('✓ /pecovatelky/brno: nadpis, title, canonical, 2 pečovatelky z Brna, bez Prahy');
-    assert.match(h, /2 ověřené pečovatelky/); console.log('✓ správné skloňování („2 ověřené pečovatelky“)');
+    assert.match(h, /2 ověřené profily/); console.log('✓ správné skloňování („2 ověřené profily“)');
     assert.match(h, /href="\/pecovatelky\/praha"|href="\/pecovatelky\/ondrejov"/); console.log('✓ odkazy na další města');
     const ld = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
     assert.ok(ld.some((j) => j['@type'] === 'ItemList' && j.itemListElement.length === 2)); console.log('✓ strukturovaná data ItemList (2 položky) platná');
-    r = await fetch(BASE + '/pecovatelky/ondrejov'); h = await r.text(); assert.equal(r.status, 200); assert.match(h, /Pečovatelky Ondřejov/); console.log('✓ diakritika: /pecovatelky/ondrejov → „Pečovatelky Ondřejov“');
+    r = await fetch(BASE + '/pecovatelky/ondrejov'); h = await r.text(); assert.equal(r.status, 200); assert.match(h, /Pečovatelky a pečovatelé Ondřejov/); console.log('✓ diakritika: /pecovatelky/ondrejov → „Pečovatelky Ondřejov“');
     r = await fetch(BASE + '/pecovatelky/Brno', { redirect: 'manual' }); assert.equal(r.status, 301); assert.equal(r.headers.get('location'), '/pecovatelky/brno'); console.log('✓ /pecovatelky/Brno → 301 na /pecovatelky/brno');
     r = await fetch(BASE + '/pecovatelky/usti-nad-labem'); assert.equal(r.status, 404); console.log('✓ město jen s neověřenou uchazečkou → 404 (žádná prázdná stránka)');
     r = await fetch(BASE + '/sitemap.xml'); h = await r.text(); assert.match(h, /\/pecovatelky\/brno</); assert.match(h, /\/pecovatelky\/praha</); assert.ok(!h.includes('usti')); console.log('✓ sitemap obsahuje stránky měst');
-    r = await fetch(BASE + '/hledat-peci'); h = await r.text(); assert.match(h, /Pečovatelky podle města/); assert.match(h, /href="\/pecovatelky\/brno"/); console.log('✓ /hledat-peci odkazuje na stránky měst');
+    r = await fetch(BASE + '/hledat-peci'); h = await r.text(); assert.match(h, /Pečující podle města/); assert.match(h, /href="\/pecovatelky\/brno"/); console.log('✓ /hledat-peci odkazuje na stránky měst');
     // zenvoria.sk — SEO kopie stránek musí být slovensky a canonical na .sk doméně
     const getSk = (p) => new Promise((ok, ko) => require('http').get({ host: 'localhost', port: 3100, path: p, headers: { Host: 'www.zenvoria.sk' } }, (res) => { let b = ''; res.setEncoding('utf8'); res.on('data', (d) => (b += d)); res.on('end', () => ok(b)); }).on('error', ko));
     h = await getSk('/ako-to-funguje');
