@@ -2515,7 +2515,7 @@ function updateSummary(){
     ${transport>0?`<div class="row"><span class="l">Doprava${isRecurring?' (za termín)':''}</span><span class="r">${transport.toLocaleString('cs-CZ')} Kč (${km} km × ${c.kmPrice} Kč)</span></div>`:''}
     <div class="grand"><span class="l" style="font-size:15px;color:#fff">Celkem${isRecurring?' (za všechny termíny)':''}</span><span class="big">${total.toLocaleString('cs-CZ')} Kč</span></div>
     <button class="btn btn-gold btn-block" style="margin-top:22px" onclick="confirmBooking()">${isRecurring?'Potvrdit opakovanou objednávku':'Potvrdit objednávku'}</button>
-    <p style="font-size:11.5px;color:#8E9A8F;text-align:center;margin-top:12px">Platba proběhne až po potvrzení pečující osobou.</p>`;
+    <p style="font-size:11.5px;color:#8E9A8F;text-align:center;margin-top:12px">Péči platíte přímo pečující osobě, způsobem, na kterém se domluvíte.</p>`;
 }
 let bookingInFlight=false;
 function confirmBooking(){
@@ -4770,7 +4770,7 @@ const TOUR_STEPS_CG=[
    text:'Ve svém profilu nastavíte, jaké služby nabízíte a za kolik. V kalendáři jednoduše označíte, kdy máte volno.'},
   {sel:null,
    title:'A můžete pomáhat! '+smileSVG(20),
-   text:'Rodiny vás samy osloví, vy jen potvrdíte termín. Platby probíhají bezpečně přes aplikaci. Průvodce si můžete kdykoli pustit znovu.'}
+   text:'Rodiny vás samy osloví, vy jen potvrdíte termín. Rodina vám platí přímo, bez provize. Průvodce si můžete kdykoli pustit znovu.'}
 ];
 let tourIdx=-1;
 let tourSteps=TOUR_STEPS;
